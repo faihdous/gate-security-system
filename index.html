@@ -1925,54 +1925,70 @@ if (sessionUser.role !== loginType) {
 }
 
   if(sessionUser.role === "security"){
-    currentSecurityUser = sessionUser;
+  currentSecurityUser = sessionUser;
 
-    sessionStorage.setItem(
-      "gateSecurityUser",
-      JSON.stringify(sessionUser)
-    );
+  sessionStorage.setItem(
+    "gateSecurityUser",
+    JSON.stringify(sessionUser)
+  );
 
-    $("loginPage").classList.add("hidden");
-    $("securityPage").classList.remove("hidden");
-    $("securityUserName").textContent =
-      "مستخدم الأمن: " + sessionUser.username;
+  $("loginPage").classList.add("hidden");
+  $("securityPage").classList.remove("hidden");
+  $("securityUserName").textContent =
+    "مستخدم الأمن: " + sessionUser.username;
 
-    refreshSecurity();
-  }
+  // ✅ مهم: جلب أحدث بيانات من Supabase بعد إنشاء session
+  await loadPeopleFromSupabase();
+  await loadLogsFromSupabase();
+
+  refreshSecurity();
+  ensureRunning();
+}
+
 
   if(sessionUser.role === "permits"){
-    sessionStorage.setItem(
-      "gatePermitsUser",
-      JSON.stringify(sessionUser)
-    );
+  sessionStorage.setItem(
+    "gatePermitsUser",
+    JSON.stringify(sessionUser)
+  );
 
-    $("loginPage").classList.add("hidden");
-    $("permitsPage").classList.remove("hidden");
+  $("loginPage").classList.add("hidden");
+  $("permitsPage").classList.remove("hidden");
 
-    document.querySelector(
-      "#permitsPage .header-left span"
-    ).textContent =
-      "مستخدم التصاريح: " + sessionUser.username;
+  document.querySelector(
+    "#permitsPage .header-left span"
+  ).textContent =
+    "مستخدم التصاريح: " + sessionUser.username;
 
-    renderPermitsPage();
-  }
+  // ✅ مهم
+  await loadPeopleFromSupabase();
+  await loadLogsFromSupabase();
 
-  if(sessionUser.role === "admin"){
-    sessionStorage.setItem(
-      "gateAdminUser",
-      JSON.stringify(sessionUser)
-    );
+  renderPermitsPage();
+  ensureRunning();
+}
 
-    $("loginPage").classList.add("hidden");
-    $("adminPage").classList.remove("hidden");
 
-    document.querySelector(
-      "#adminPage .header-left span"
-    ).textContent =
-      "مستخدم الإدارة: " + sessionUser.username;
+ if(sessionUser.role === "admin"){
+  sessionStorage.setItem(
+    "gateAdminUser",
+    JSON.stringify(sessionUser)
+  );
 
-    await renderAdminPage();
-  }
+  $("loginPage").classList.add("hidden");
+  $("adminPage").classList.remove("hidden");
+
+  document.querySelector("#adminPage .header-left span")
+    .textContent = "مستخدم الإدارة: " + sessionUser.username;
+
+  // ✅ مهم
+  await loadPeopleFromSupabase();
+  await loadLogsFromSupabase();
+
+  await renderAdminPage();
+  ensureRunning();
+}
+
 });
 
 
