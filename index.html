@@ -1924,7 +1924,7 @@ if (sessionUser.role !== loginType) {
   return;
 }
 
-  if(sessionUser.role === "security"){
+ if(sessionUser.role === "security"){
   currentSecurityUser = sessionUser;
 
   sessionStorage.setItem(
@@ -1934,12 +1934,16 @@ if (sessionUser.role !== loginType) {
 
   $("loginPage").classList.add("hidden");
   $("securityPage").classList.remove("hidden");
-  $("securityUserName").textContent =
-    "مستخدم الأمن: " + sessionUser.username;
+  $("securityUserName").textContent = "مستخدم الأمن: " + sessionUser.username;
 
-  // ✅ مهم: جلب أحدث بيانات من Supabase بعد إنشاء session
+  // الناس تظهر فورًا
   await loadPeopleFromSupabase();
+  refreshSecurity();
+
+  // ثم السجلات
+  console.time("loadLogsFromSupabase");
   await loadLogsFromSupabase();
+  console.timeEnd("loadLogsFromSupabase");
 
   refreshSecurity();
   ensureRunning();
