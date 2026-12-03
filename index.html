@@ -1628,10 +1628,10 @@ async function loadPeopleFromSupabase(){
     .select(`
       id, civil_id, full_name, company, job, phone,
       permit_start, permit_end, allowed_area,
-      card_image_path, notes, is_active, created_at
+      notes, is_active, created_at
     `)
     .eq("is_active", true)
-    .limit(300);
+    .limit(1000);
 
   console.log("supabase load permits -> error:", error);
   console.log("supabase load permits -> data length:", (data || []).length);
@@ -1657,6 +1657,28 @@ async function loadPeopleFromSupabase(){
   }
 }
 
+
+// ✅ تحميل صورة البطاقة لشخص واحد فقط عند الحاجة (بدل تحميل كل الصور مع القائمة)
+const cardImageCache = {};
+
+async function loadCardImage(permitId){
+  if(!permitId) return "";
+  if(cardImageCache[permitId] !== undefined) return cardImageCache[permitId];
+
+  const { data, error } = await supabaseClient
+    .from("permits")
+    .select("card_image_path")
+    .eq("id", permitId)
+    .single();
+
+  if(error){
+    console.error("خطأ تحميل صورة البطاقة:", error);
+    return "";
+  }
+
+  cardImageCache[permitId] = data?.card_image_path || "";
+  return cardImageCache[permitId];
+}
 
 async function loadLogsFromSupabase() {
   if (isFetchingLogs) return;
@@ -2252,8 +2274,9 @@ function renderPerson(p){
           <div class="document">
             <b>صورة البطاقة المدنية</b>
             <img
+              id="personCardImage"
               class="document-image"
-              src="${esc(p.cardImage||cardPlaceholder())}"
+              src="${esc(cardPlaceholder())}"
               alt="صورة البطاقة المدنية"
             >
           </div>
@@ -2288,6 +2311,16 @@ function renderPerson(p){
             </div>
     </div>
   `;
+
+  // ✅ تحميل صورة البطاقة لهذا الشخص فقط
+  if(activeFields().some(f=>f.key==="cardImage")){
+    loadCardImage(p.id).then(img => {
+      const el = $("personCardImage");
+      if(img && el && currentPerson && currentPerson.id === p.id){
+        el.src = img;
+      }
+    });
+  }
 }
 
 async function addLog(x){
@@ -2556,7 +2589,7 @@ async function savePermitFromPrefix(prefix, successToastText = "تم حفظ ال
   const { data, error } = await supabaseClient
     .from("permits")
     .insert(permitToDb(p))
-    .select()
+    .select("id, civil_id, full_name, company, job, phone, permit_start, permit_end, allowed_area, notes, custom_data, is_active, created_at")
     .single();
 
   if(error){
@@ -2584,7 +2617,36 @@ async function savePermitFromPrefix(prefix, successToastText = "تم حفظ ال
 
 function makeInput(f,prefix,value=""){let id=prefix+f.key;if(f.type==="file")return`<div><label>${esc(f.label)}</label><input id="${id}" type="file" accept="image/*"></div>`;if(f.type==="textarea")return`<div><label>${esc(f.label)}</label><textarea id="${id}">${esc(value)}</textarea></div>`;return`<div><label>${esc(f.label)}</label><input id="${id}" type="${f.type}" value="${esc(value)}" ${f.required?"required":""}></div>`}
 function renderPermitFields(){$("permitFields").innerHTML=activeFields().map(f=>makeInput(f,"new_")).join("")}
-function fileData(f){return new Promise((res,rej)=>{if(!f)return res("");let r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)})}
+// ✅ تصغير الصورة وضغطها قبل الحفظ (من عدة ميجا إلى حوالي 100-200 كيلو)
+function fileData(f){
+  return new Promise((res,rej)=>{
+    if(!f) return res("");
+    let r = new FileReader();
+    r.onerror = rej;
+    r.onload = () => {
+      const img = new Image();
+      img.onerror = () => res(r.result); // لو تعذر الضغط نحفظ الأصل
+      img.onload = () => {
+        const MAX = 1200;
+        let w = img.width, h = img.height;
+        if(w > MAX || h > MAX){
+          const scale = MAX / Math.max(w, h);
+          w = Math.round(w * scale);
+          h = Math.round(h * scale);
+        }
+        const c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        res(c.toDataURL("image/jpeg", 0.75));
+      };
+      img.src = r.result;
+    };
+    r.readAsDataURL(f);
+  });
+}
 $("permitForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const ok = await savePermitFromPrefix(
@@ -2792,9 +2854,7 @@ async function adminCancelPermitByCivilId(civilId){
 function renderFields(){ $("allFieldsList").innerHTML=allFields().map(f=>{let d=disabledFields.includes(f.key);return`<div class="field-row"><div><b>${esc(f.label)}</b><small>${f.system?"حقل أساسي":"حقل مخصص"} - ${d?"غير فعال":"فعال"}</small></div><div class="field-actions"><button class="${d?"green":"red"}" onclick="toggleField('${esc(f.key)}')">${d?"إعادة تفعيل":"إلغاء الحقل"}</button>${!f.system?`<button class="gray" onclick="deleteCustomField('${esc(f.key)}')">حذف نهائي</button>`:""}</div></div>`}).join("")}
 function searchPermitForEdit(){let c=$("permitSearchCivilId").value.trim(),p=people.find(x=>x.civilId===c);if(!p)return $("permitSearchResult").innerHTML=`<div class="empty">لم يتم العثور على تصريح بهذا الرقم المدني.</div>`;$("permitSearchResult").innerHTML=`<div class="edit-box"><h3>تعديل تصريح: ${esc(p.name)}</h3><button class="orange" onclick="startEdit('${esc(c)}')">تعديل جميع بيانات التصريح</button><button class="red" onclick="$('cancelCivilId').value='${esc(c)}';cancelPermit()">إلغاء التصريح</button></div>`}
 function startEdit(c){let p=people.find(x=>x.civilId===c);editingCivilId=c;$("permitSearchResult").innerHTML=`<div class="edit-box"><h3>تعديل تصريح: ${esc(p.name)}</h3><form id="editForm"><div id="editFields" class="form-grid">${activeFields().map(f=>makeInput(f,"edit_",p[f.key])).join("")}</div><div class="actions"><button class="green">حفظ التعديلات</button><button type="button" class="gray" onclick="searchPermitForEdit()">إلغاء</button></div></form></div>`;$("editForm").addEventListener("submit",saveEdit)}
-async function saveEdit(e){e.preventDefault();let p=people.find(x=>x.civilId===editingCivilId),old=p.civilId;for(let f of allFields()){let i=$("edit_"+f.key);if(!i)continue;if(f.type==="file"){if(i.files[0])p[f.key]=await fileData(i.files[0])}else p[f.key]=i.value.trim()}if(!p.civilId||!p.name)return toast("الرقم المدني والاسم مطلوبان",false);if(people.some(x=>x!==p&&x.civilId===p.civilId))return toast("الرقم المدني مستخدم في تصريح آخر",false);logs.forEach(l=>{if(l.civilId===old)l.civilId=p.civilId});const { error } = await supabaseClient
-  .from("permits")
-  .update({
+async function saveEdit(e){e.preventDefault();let p=people.find(x=>x.civilId===editingCivilId),old=p.civilId;let newCardImage=null;for(let f of allFields()){let i=$("edit_"+f.key);if(!i)continue;if(f.type==="file"){if(i.files[0]){newCardImage=await fileData(i.files[0]);}}else p[f.key]=i.value.trim()}if(!p.civilId||!p.name)return toast("الرقم المدني والاسم مطلوبان",false);if(people.some(x=>x!==p&&x.civilId===p.civilId))return toast("الرقم المدني مستخدم في تصريح آخر",false);logs.forEach(l=>{if(l.civilId===old)l.civilId=p.civilId});const updateRow = {
     civil_id: p.civilId,
     full_name: p.name,
     company: p.company || "",
@@ -2803,13 +2863,25 @@ async function saveEdit(e){e.preventDefault();let p=people.find(x=>x.civilId===e
     permit_start: p.permitStart || null,
     permit_end: p.permitEnd || null,
     allowed_area: p.allowedArea || "",
-    card_image_path: p.cardImage || "",
     notes: p.notes || "",
     custom_data: p.customData || {},
     updated_by: (await supabaseClient.auth.getUser()).data.user?.id || null,
     updated_at: new Date().toISOString()
-  })
+  };
+
+// ✅ لا نغيّر الصورة إلا إذا تم اختيار صورة جديدة (حتى لا تنمسح الصورة القديمة)
+if(newCardImage){
+  updateRow.card_image_path = newCardImage;
+}
+
+const { error } = await supabaseClient
+  .from("permits")
+  .update(updateRow)
   .eq("id", p.id);
+
+if(!error && newCardImage){
+  cardImageCache[p.id] = newCardImage;
+}
 
 if(error){
   console.error(error);
