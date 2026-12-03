@@ -1631,7 +1631,6 @@ async function loadPeopleFromSupabase(){
       card_image_path, notes, is_active, created_at
     `)
     .eq("is_active", true)
-    .order("created_at", { ascending: false })
     .limit(300);
 
   console.log("supabase load permits -> error:", error);
@@ -1657,6 +1656,7 @@ async function loadPeopleFromSupabase(){
     people = [];
   }
 }
+
 
 async function loadLogsFromSupabase() {
   if (isFetchingLogs) return;
