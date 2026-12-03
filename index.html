@@ -1641,8 +1641,11 @@ async function loadPeopleFromSupabase(){
   }
 
   people = (data || []).map(dbToPermit);
-}
 
+  // مؤقتًا للتأكد من البيانات
+  console.log("permits data length:", (data || []).length);
+  console.log("people length after map:", people.length);
+}
 
 async function loadLogsFromSupabase() {
   if (isFetchingLogs) return;
