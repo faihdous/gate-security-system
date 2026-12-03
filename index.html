@@ -1625,9 +1625,14 @@ function dbToLog(row){
 async function loadPeopleFromSupabase(){
   const { data, error } = await supabaseClient
     .from("permits")
-    .select("*")
+    .select(`
+      id, civil_id, full_name, company, job, phone,
+      permit_start, permit_end, allowed_area,
+      card_image_path, notes, is_active, created_at
+    `)
     .eq("is_active", true)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .limit(300);
 
   if(error){
     console.error("خطأ تحميل التصاريح:", error);
@@ -1637,6 +1642,7 @@ async function loadPeopleFromSupabase(){
 
   people = (data || []).map(dbToPermit);
 }
+
 
 async function loadLogsFromSupabase() {
   if (isFetchingLogs) return;
