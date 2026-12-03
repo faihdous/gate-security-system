@@ -1634,17 +1634,28 @@ async function loadPeopleFromSupabase(){
     .order("created_at", { ascending: false })
     .limit(300);
 
+  console.log("supabase load permits -> error:", error);
+  console.log("supabase load permits -> data length:", (data || []).length);
+
+  // للتأكد من أول صف (إن وجد)
+  if (data && data.length > 0) {
+    console.log("first row from permits:", data[0]);
+  }
+
   if(error){
     console.error("خطأ تحميل التصاريح:", error);
     toast("تعذر تحميل التصاريح من Supabase", false);
     return;
   }
 
-  people = (data || []).map(dbToPermit);
-
-  // مؤقتًا للتأكد من البيانات
-  console.log("permits data length:", (data || []).length);
-  console.log("people length after map:", people.length);
+  try {
+    people = (data || []).map(dbToPermit);
+    console.log("people length after dbToPermit:", people.length);
+  } catch (e) {
+    console.error("خطأ داخل dbToPermit:", e);
+    toast("خطأ تحويل بيانات التصاريح", false);
+    people = [];
+  }
 }
 
 async function loadLogsFromSupabase() {
