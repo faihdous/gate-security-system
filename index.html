@@ -1625,48 +1625,33 @@ function dbToLog(row){
 async function loadPeopleFromSupabase(){
   people = [];
 
-  const limit = 200;
-  let lastCreatedAt = null;
-
   try{
-    while(true){
-      let q = supabaseClient
-        .from("permits")
-        .select(`
-          id,
-          civil_id,
-          full_name,
-          company,
-          job,
-          phone,
-          permit_start,
-          permit_end,
-          allowed_area,
-          card_image_path,
-          notes,
-          is_active,
-          created_at
-        `)
-        .eq("is_active", true)
-        .order("created_at", { ascending: false })
-        .limit(limit);
+    const limit = 300; // يكفي عندك ~250
 
-      if(lastCreatedAt){
-        q = q.lt("created_at", lastCreatedAt);
-      }
+    const { data, error } = await supabaseClient
+      .from("permits")
+      .select(`
+        id,
+        civil_id,
+        full_name,
+        company,
+        job,
+        phone,
+        permit_start,
+        permit_end,
+        allowed_area,
+        card_image_path,
+        notes,
+        is_active,
+        created_at
+      `)
+      .eq("is_active", true)
+      .order("created_at", { ascending: false })
+      .limit(limit);
 
-      const { data, error } = await q;
-      if(error) throw error;
+    if(error) throw error;
 
-      const batch = data || [];
-      if(!batch.length) break;
-
-      people.push(...batch.map(dbToPermit));
-
-      lastCreatedAt = batch[batch.length - 1].created_at;
-
-      await new Promise(r => setTimeout(r, 0));
-    }
+    people = (data || []).map(dbToPermit);
   }catch(e){
     console.error("خطأ تحميل التصاريح:", e);
     toast("تعذر تحميل التصاريح (جرّب لاحقًا)", false);
