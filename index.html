@@ -1633,13 +1633,6 @@ async function loadPeopleFromSupabase(){
     .eq("is_active", true)
     .limit(1000);
 
-  console.log("supabase load permits -> error:", error);
-  console.log("supabase load permits -> data length:", (data || []).length);
-
-  // للتأكد من أول صف (إن وجد)
-  if (data && data.length > 0) {
-    console.log("first row from permits:", data[0]);
-  }
 
   if(error){
     console.error("خطأ تحميل التصاريح:", error);
@@ -1649,7 +1642,6 @@ async function loadPeopleFromSupabase(){
 
   try {
     people = (data || []).map(dbToPermit);
-    console.log("people length after dbToPermit:", people.length);
   } catch (e) {
     console.error("خطأ داخل dbToPermit:", e);
     toast("خطأ تحويل بيانات التصاريح", false);
@@ -1938,7 +1930,6 @@ $("loginForm").addEventListener("submit", async function(e){
 
     });
 
-  console.log("Function result:", data, error);
 
   if(error || !data?.session){
     $("loginError").textContent =
@@ -3278,12 +3269,10 @@ function hideAdminEditBox(){
 }
 
 function startAdminEdit(civilId){
-  console.log("startAdminEdit called with:", civilId); // ✅
   civilId = String(civilId ?? "").trim();
 
   const p = people.find(x => String(x.civilId) === civilId);
   if(!p){
-    console.log("No permit found for:", civilId, "people sample:", people[0]);
     toast("لم يتم العثور على تصريح للتعديل: " + civilId, false);
     return;
   }
