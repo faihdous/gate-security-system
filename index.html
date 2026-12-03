@@ -1532,6 +1532,7 @@ let logs = [];
 
 let lastSeenCreatedAt = null;
 let isFetchingLogs = false;
+let logsChanged = false;
 
 let lastPermitsReloadAt = 0;
 const PERMITS_RELOAD_EVERY_MS = 60000; // كل دقيقة
@@ -1643,6 +1644,11 @@ async function loadLogsFromSupabase() {
   isFetchingLogs = true;
 
   try {
+    // قلّل حجم logs قبل أي عمليات (يمنع sort على مصفوفة كبيرة)
+    if (Array.isArray(logs) && logs.length > 300) {
+      logs = logs.slice(0, 300);
+    }
+
     let q = supabaseClient
       .from("gate_logs")
       .select(`
@@ -1654,7 +1660,6 @@ async function loadLogsFromSupabase() {
       .order("created_at", { ascending: false })
       .limit(600);
 
-    // ✅ جلب الجديد فقط
     if (lastSeenCreatedAt) {
       q = q.gt("created_at", lastSeenCreatedAt);
     }
@@ -1667,22 +1672,41 @@ async function loadLogsFromSupabase() {
     }
     if (!data || !data.length) return;
 
-    // حدّث آخر وقت شوفتَه
-    const maxCreated = data.reduce((max, r) => {
-      const t = new Date(r.created_at).getTime();
-      return t > max ? t : max;
-    }, new Date(lastSeenCreatedAt || data[0].created_at).getTime());
+    // حدث lastSeenCreatedAt بسرعة (بدون reduce تقيل)
+    let maxCreatedMs = -Infinity;
+    for (const r of data) {
+      const ms = Date.parse(r.created_at);
+      if (ms > maxCreatedMs) maxCreatedMs = ms;
+    }
+    if (maxCreatedMs !== -Infinity) {
+      lastSeenCreatedAt = new Date(maxCreatedMs).toISOString();
+    }
 
-    lastSeenCreatedAt = new Date(maxCreated).toISOString();
-
+    // حوّل الجديد
     const newLogs = data.map(dbToLog);
+    // تحديد هل في تغيّر فعلي على logs (خصوصًا exit_time/status/reason)
+logsChanged = newLogs.some(nl => {
+  const old = logs.find(l => String(l.id) === String(nl.id));
+  if (!old) return true;
+  return (
+    String(old.exitTime || "") !== String(nl.exitTime || "") ||
+    String(old.status || "") !== String(nl.status || "") ||
+    String(old.reason || "") !== String(nl.reason || "")
+  );
+});
 
-    const map = new Map(logs.map(l => [String(l.id), l]));
+
+    // ادمج (Map) لكن على logs اللي داخلها فعليًا قليل فقط (300)
+    const map = new Map();
+    for (const l of logs) map.set(String(l.id), l);
     for (const nl of newLogs) map.set(String(nl.id), nl);
 
-    logs = Array.from(map.values()).sort((a, b) => {
-      const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-      const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+    // فرز باستخدام createdAt/created_at بدون تحويلات كثيرة
+    // (لو dbToLog يخزن createdAt كـ Date string/iso؛ نستخدم Date.parse مباشرة)
+    logs = Array.from(map.values());
+    logs.sort((a, b) => {
+      const ta = a.createdAt ? Date.parse(a.createdAt) : 0;
+      const tb = b.createdAt ? Date.parse(b.createdAt) : 0;
       return tb - ta;
     });
 
@@ -1691,8 +1715,6 @@ async function loadLogsFromSupabase() {
     isFetchingLogs = false;
   }
 }
-
-
 
 async function loadAllData(){
   await Promise.all([
@@ -3792,52 +3814,63 @@ function startSecurityPolling() {
     pollingRunning = true;
 
     try {
+      // ✅ إعادة تهيئة قبل تحميل البيانات
+      logsChanged = false;
+
+      // ✅ جلب logs من Supabase
       await loadLogsFromSupabase();
 
-      if (!$("securityPage").classList.contains("hidden")) {
-        refreshSecurity();
-      }
+      // ✅ حدّث الواجهة فقط إذا صار تغيير فعلي
+      if (logsChanged) {
+        if (!$("securityPage").classList.contains("hidden")) {
+          refreshSecurity();
+        }
 
-      if (!$("adminPage").classList.contains("hidden")) {
-        refreshAdminBoxes();
-        renderAdminLogs();
-        showInsidePeople();
+        if (!$("adminPage").classList.contains("hidden")) {
+          refreshAdminBoxes();
+          renderAdminLogs();
+          showInsidePeople();
 
-        // صفحة إضافة تصريح داخل الإدارة
-        if (!$("adminAddPermitPage").classList.contains("hidden")) {
+          // صفحة إضافة تصريح داخل الإدارة
+          if (!$("adminAddPermitPage").classList.contains("hidden")) {
+            const now = Date.now();
+            if (now - lastPermitsReloadAt > PERMITS_RELOAD_EVERY_MS) {
+              lastPermitsReloadAt = now;
+              await loadPeopleFromSupabase();
+              renderPermitsPage();
+              renderAdminPermitsCurrentList();
+            }
+            hideAdminEditBox();
+          }
+
+          // نافذة التفاصيل
+          if (!$("detailsModal").classList.contains("hidden")) {
+            if (window.__lastAdminDetailsType) {
+              showAdminStatDetails(window.__lastAdminDetailsType);
+            } else {
+              showAdminStatDetails("today");
+            }
+          }
+
+          // تحديث Audit Logs (داخل adminPage فقط)
           const now = Date.now();
-          if (now - lastPermitsReloadAt > PERMITS_RELOAD_EVERY_MS) {
-            lastPermitsReloadAt = now;
-            await loadPeopleFromSupabase();
-            renderPermitsPage();
-            renderAdminPermitsCurrentList();
+          if (now - lastAuditReloadAt > AUDIT_RELOAD_EVERY_MS) {
+            lastAuditReloadAt = now;
+            await renderAuditLogs();
           }
-          hideAdminEditBox();
-        }
-
-        // نافذة التفاصيل
-        if (!$("detailsModal").classList.contains("hidden")) {
-          if (window.__lastAdminDetailsType) {
-            showAdminStatDetails(window.__lastAdminDetailsType);
-          } else {
-            showAdminStatDetails("today");
-          }
-        }
-
-        // تحديث Audit Logs (داخل adminPage فقط)
-        const now = Date.now();
-        if (now - lastAuditReloadAt > AUDIT_RELOAD_EVERY_MS) {
-          lastAuditReloadAt = now;
-          await renderAuditLogs();
         }
       }
+
+      // ✅ بعد ما ننفّذ التحديث (أو لو ما كان فيه تغيير)
+      logsChanged = false;
     } catch (e) {
       console.error("Polling error:", e);
     } finally {
       pollingRunning = false;
     }
- }, 30000);
+  }, 20000);
 }
+
 
 
 function stopSecurityPolling() {
