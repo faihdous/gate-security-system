@@ -945,7 +945,8 @@ async function loadLogsFromSupabase() {
     logs = fresh.concat(older)
       .sort((a, b) => timeOf(b) - timeOf(a))
       .slice(0, LOGS_LIMIT);
-    logsLoaded = true;
+    // نتيجة فارغة قد تعني أن الدخول لم يكتمل، فنعيد التحميل الكامل المرة القادمة
+    if (rows.length) logsLoaded = true;
   } finally {
     isFetchingLogs = false;
   }
@@ -1220,6 +1221,10 @@ if (sessionUser.role !== loginType) {
   await supabaseClient.auth.signOut();
   return;
 }
+
+  // كل دخول يبدأ بتحميل كامل للسجلات
+  logs = [];
+  logsLoaded = false;
 
   if(sessionUser.role === "security"){
   currentSecurityUser = sessionUser;
@@ -2823,7 +2828,10 @@ document.addEventListener("visibilitychange", () => {
 
 
 async function initialize() {
-  await loadAllData();
+  // قبل تسجيل الدخول لا توجد صلاحية لقراءة البيانات
+  if (["gateSecurityUser", "gatePermitsUser", "gateAdminUser"].some(k => sessionStorage.getItem(k))) {
+    await loadAllData();
+  }
 
   const securitySession =
     sessionStorage.getItem("gateSecurityUser");
