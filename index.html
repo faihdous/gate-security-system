@@ -1530,8 +1530,15 @@ allowedArea:"المبنى الرئيسي - البوابة 2",cardImage:"",notes:
 let people = [];
 let logs = [];
 
-let lastSeenCreatedAt = null;
+let logsLoaded = false;
 let isFetchingLogs = false;
+let logsChangeCount = 0; // يزيد مع كل تعديل محلي على السجلات
+const LOGS_LIMIT = 300;
+const LOGS_RECENT_MS = 48 * 60 * 60 * 1000; // السجلات التي يعاد جلبها مع كل تحديث
+const OPEN_ENTRY_MS = 24 * 60 * 60 * 1000;  // مدة بقاء الدخول مفتوحًا بدون خروج
+
+let lastPeopleLoadedAt = 0;
+const PEOPLE_MAX_AGE_MS = 15000;
 
 let lastPermitsReloadAt = 0;
 const PERMITS_RELOAD_EVERY_MS = 60000; // كل دقيقة
@@ -1642,11 +1649,79 @@ async function loadPeopleFromSupabase(){
 
   try {
     people = (data || []).map(dbToPermit);
+    lastPeopleLoadedAt = Date.now();
   } catch (e) {
     console.error("خطأ داخل dbToPermit:", e);
     toast("خطأ تحويل بيانات التصاريح", false);
     people = [];
   }
+}
+
+
+// تحديث التصاريح والسجلات قبل البحث، حتى يظهر التصريح الملغي أو الجديد فورًا
+async function refreshBeforeSearch(){
+  const jobs = [loadLogsFromSupabase()];
+  if(Date.now() - lastPeopleLoadedAt > PEOPLE_MAX_AGE_MS){
+    jobs.push(loadPeopleFromSupabase());
+  }
+  await Promise.all(jobs);
+}
+
+// يرجع التصريح من القاعدة الآن، أو null إذا كان ملغيًا، أو undefined إذا تعذر الاتصال
+async function fetchFreshPermit(permitId){
+  if(!permitId) return null;
+
+  const { data, error } = await supabaseClient
+    .from("permits")
+    .select(`
+      id, civil_id, full_name, company, job, phone,
+      permit_start, permit_end, allowed_area,
+      notes, is_active, created_at
+    `)
+    .eq("id", permitId)
+    .eq("is_active", true)
+    .maybeSingle();
+
+  if(error){
+    console.error("خطأ التحقق من التصريح:", error);
+    return undefined;
+  }
+
+  return data ? dbToPermit(data) : null;
+}
+
+// آخر دخول بدون خروج لكل شخص خلال 24 ساعة، حتى لو كان الدخول قبل منتصف الليل
+function openEntries(){
+  const seen = new Set();
+  const open = [];
+
+  for(const l of logs){ // السجلات مرتبة من الأحدث للأقدم
+    if(l.type !== "دخول" || seen.has(l.civilId)) continue;
+    seen.add(l.civilId);
+
+    const age = Date.now() - new Date(l.time).getTime();
+    if(!l.exitTime && age < OPEN_ENTRY_MS) open.push(l);
+  }
+
+  return open;
+}
+
+function openEntryOf(civilId){
+  return openEntries().find(l => l.civilId === civilId);
+}
+
+// البحث بآخر 5 أرقام: التصاريح، ومعها من هو داخل المبنى وتم إلغاء تصريحه
+function findByLastFive(lastFive){
+  const matches = people.filter(p => getLastFive(p.civilId) === lastFive);
+
+  const cancelled = openEntries()
+    .filter(l =>
+      getLastFive(l.civilId) === lastFive &&
+      !people.some(p => p.civilId === l.civilId)
+    )
+    .map(l => ({ id: null, civilId: l.civilId, name: l.name, cancelled: true }));
+
+  return matches.concat(cancelled);
 }
 
 
@@ -1676,6 +1751,11 @@ async function loadLogsFromSupabase() {
   if (isFetchingLogs) return;
   isFetchingLogs = true;
 
+  const changeCount = logsChangeCount;
+  const since = logsLoaded
+    ? new Date(Date.now() - LOGS_RECENT_MS).toISOString()
+    : null;
+
   try {
     let q = supabaseClient
       .from("gate_logs")
@@ -1686,11 +1766,11 @@ async function loadLogsFromSupabase() {
         reason
       `)
       .order("created_at", { ascending: false })
-      .limit(300);
+      .limit(LOGS_LIMIT);
 
-    // ✅ جلب الجديد فقط
-    if (lastSeenCreatedAt) {
-      q = q.gt("created_at", lastSeenCreatedAt);
+    // نعيد جلب آخر 48 ساعة كاملة، لأن تسجيل الخروج يعدّل سجلًا قديمًا ولا يضيف سجلًا جديدًا
+    if (since) {
+      q = q.gte("created_at", since);
     }
 
     const { data, error } = await q;
@@ -1699,28 +1779,29 @@ async function loadLogsFromSupabase() {
       console.error("خطأ تحميل السجلات:", error);
       return;
     }
-    if (!data || !data.length) return;
 
-    // حدّث آخر وقت شوفتَه
-    const maxCreated = data.reduce((max, r) => {
-      const t = new Date(r.created_at).getTime();
-      return t > max ? t : max;
-    }, new Date(lastSeenCreatedAt || data[0].created_at).getTime());
+    // تغيرت السجلات محليًا أثناء التحميل: نتجاهل هذه النتيجة القديمة والتحديث القادم يكمل
+    if (changeCount !== logsChangeCount) return;
 
-    lastSeenCreatedAt = new Date(maxCreated).toISOString();
+    const rows = data || [];
+    const timeOf = l => l.createdAt ? new Date(l.createdAt).getTime() : 0;
 
-    const newLogs = data.map(dbToLog);
+    // ما قبل هذا الوقت لم يُجلب، فيبقى كما هو
+    let keepBefore = since ? new Date(since).getTime() : 0;
+    if (since && rows.length === LOGS_LIMIT) {
+      keepBefore = new Date(rows[rows.length - 1].created_at).getTime();
+    }
 
-    const map = new Map(logs.map(l => [String(l.id), l]));
-    for (const nl of newLogs) map.set(String(nl.id), nl);
+    const fresh = rows.map(dbToLog);
+    const freshIds = new Set(fresh.map(l => String(l.id)));
+    const older = logs.filter(l =>
+      timeOf(l) < keepBefore && !freshIds.has(String(l.id))
+    );
 
-    logs = Array.from(map.values()).sort((a, b) => {
-      const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-      const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-      return tb - ta;
-    });
-
-    logs = logs.slice(0, 300);
+    logs = fresh.concat(older)
+      .sort((a, b) => timeOf(b) - timeOf(a))
+      .slice(0, LOGS_LIMIT);
+    logsLoaded = true;
   } finally {
     isFetchingLogs = false;
   }
@@ -1816,6 +1897,7 @@ async function deleteIndividualLog(logId){
     return;
   }
 
+  logsChangeCount++;
   logs = logs.filter(
     l => String(l.id) !== String(logId)
   );
@@ -1853,12 +1935,12 @@ async function clearAllReports(){
     return;
   }
 
+  logsChangeCount++;
   logs = [];
 await addAudit(
   "مسح جميع التقارير",
   "تم مسح جميع تقارير الدخول والخروج"
 );
-lastSeenCreatedAt = null;
 
 
   if(!$("adminPage").classList.contains("hidden")){
@@ -2074,7 +2156,7 @@ async function adminLogout(){
 }
 
 
-function status(p){let t=localDateKey();if(!p.permitStart||!p.permitEnd)return{text:"بيانات التصريح ناقصة",css:"warning",allowed:false};if(t<p.permitStart)return{text:"التصريح لم يبدأ",css:"warning",allowed:false};if(t>p.permitEnd)return{text:"التصريح منتهي",css:"expired",allowed:false};return{text:"التصريح فعال",css:"active",allowed:true}}
+function status(p){if(p.cancelled)return{text:"التصريح ملغي",css:"expired",allowed:false};let t=localDateKey();if(!p.permitStart||!p.permitEnd)return{text:"بيانات التصريح ناقصة",css:"warning",allowed:false};if(t<p.permitStart)return{text:"التصريح لم يبدأ",css:"warning",allowed:false};if(t>p.permitEnd)return{text:"التصريح منتهي",css:"expired",allowed:false};return{text:"التصريح فعال",css:"active",allowed:true}}
 function normalizeDigits(value){
   return String(value || "")
     .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
@@ -2085,7 +2167,7 @@ function getLastFive(civilId){
   return normalizeDigits(civilId).slice(-5);
 }
 
-function searchPerson(){
+async function searchPerson(){
 
   const input = normalizeDigits($("civilId").value.trim());
 
@@ -2099,9 +2181,9 @@ function searchPerson(){
     return;
   }
 
-  const matches = people.filter(person => {
-    return getLastFive(person.civilId) === input;
-  });
+  await refreshBeforeSearch();
+
+  const matches = findByLastFive(input);
 
   currentPerson = null;
 
@@ -2217,12 +2299,9 @@ function selectMatchedPerson(index){
 function renderPerson(p){
   let s=status(p);
 
-  let open=logs.find(l=>
-    l.date===localDateKey() &&
-    l.civilId===p.civilId &&
-    l.type==="دخول" &&
-    !l.exitTime
-  );
+  let open=openEntryOf(p.civilId);
+  // دخول من يوم سابق بدون خروج لا يمنع تسجيل دخول جديد
+  let openToday=open&&open.date===localDateKey();
 
   let info=activeFields()
     .filter(f=>!["cardImage","notes"].includes(f.key))
@@ -2287,7 +2366,7 @@ function renderPerson(p){
       }
 
       <div class="actions">
-        <button class="green" ${!s.allowed||open?"disabled":""} onclick="entry()">
+        <button class="green" ${!s.allowed||openToday?"disabled":""} onclick="entry()">
           تسجيل دخول
         </button>
 
@@ -2295,7 +2374,7 @@ function renderPerson(p){
           تسجيل خروج
         </button>
 
-        <button class="red" ${open ? "disabled" : ""} onclick="reject()">
+        <button class="red" ${openToday ? "disabled" : ""} onclick="reject()">
   رفض الدخول
 </button>
 
@@ -2344,21 +2423,59 @@ async function addLog(x){
   }
 
   const newLog = dbToLog(data);
+  logsChangeCount++;
   logs.unshift(newLog);
   return newLog;
 }
 
 async function entry(){
-  if(!currentPerson || !status(currentPerson).allowed){
+  if(entryRunning) return;
+  entryRunning = true;
+
+  try{
+    await entryNow();
+  }finally{
+    entryRunning = false;
+  }
+}
+
+let entryRunning = false;
+
+async function entryNow(){
+  const person = currentPerson;
+
+  if(!person || !status(person).allowed){
     return toast("لا يمكن الدخول، التصريح غير فعال", false);
   }
 
-  if(logs.some(l =>
-    l.date === localDateKey() &&
-    l.civilId === currentPerson.civilId &&
-    l.type === "دخول" &&
-    !l.exitTime
-  )){
+  // التحقق من القاعدة مباشرة: قد يكون التصريح ألغي أو سُجل الدخول من جهاز آخر
+  const [fresh] = await Promise.all([
+    fetchFreshPermit(person.id),
+    loadLogsFromSupabase()
+  ]);
+
+  if(currentPerson !== person) return;
+
+  if(fresh === undefined){
+    return toast("تعذر التحقق من التصريح، تأكد من الإنترنت وحاول مرة ثانية", false);
+  }
+
+  if(fresh === null){
+    people = people.filter(p => p.id !== person.id);
+    currentPerson = { ...person, id: null, cancelled: true };
+    refreshSecurity();
+    return toast("لا يمكن الدخول، التصريح ملغي", false);
+  }
+
+  Object.assign(person, fresh);
+
+  if(!status(person).allowed){
+    refreshSecurity();
+    return toast("لا يمكن الدخول، التصريح غير فعال", false);
+  }
+
+  if(openEntryOf(person.civilId)?.date === localDateKey()){
+    refreshSecurity();
     return toast("الشخص مسجل كداخل المبنى", false);
   }
 
@@ -2382,12 +2499,7 @@ async function entry(){
 }
 
 async function exit(){
-  let l = logs.find(x =>
-    x.date === localDateKey() &&
-    x.civilId === currentPerson.civilId &&
-    x.type === "دخول" &&
-    !x.exitTime
-  );
+  let l = openEntryOf(currentPerson.civilId);
 
   if(!l){
     return toast("لا يوجد دخول مفتوح", false);
@@ -2395,18 +2507,29 @@ async function exit(){
 
   const exitTime = new Date().toISOString();
 
-  const { error } = await supabaseClient
+  const { data: updated, error } = await supabaseClient
     .from("gate_logs")
     .update({
       exit_time: exitTime,
       exit_security_user: currentSecurityUser?.username || "غير محدد"
     })
-    .eq("id", l.id);
+    .eq("id", l.id)
+    .is("exit_time", null) // لا نغيّر خروجًا مسجلًا من جهاز آخر
+    .select("id");
 
   if(error){
     console.error(error);
     return toast("تعذر تسجيل الخروج: " + error.message, false);
   }
+
+  if(!updated?.length){
+    await loadLogsFromSupabase();
+    refreshSecurity();
+    return toast("تم تسجيل الخروج من جهاز آخر", false);
+  }
+
+  logsChangeCount++;
+  l = logs.find(x => x.id === l.id) || l;
 
   l.exitTime = exitTime;
   l.exitTimeText = new Date(exitTime).toLocaleTimeString("ar-KW");
@@ -2468,7 +2591,7 @@ async function unknownReject(c){
 
 
 function refreshSecurity(){updateSecurity();renderLogs();if(currentPerson)renderPerson(currentPerson)}
-function updateSecurity(){$("totalPeople").textContent=people.length;$("activePermits").textContent=people.filter(p=>status(p).allowed).length;$("insideCount").textContent=logs.filter(l=>l.date===localDateKey()&&l.type==="دخول"&&!l.exitTime).length;$("todayLogs").textContent=logs.filter(l=>l.date===localDateKey()).length}
+function updateSecurity(){$("totalPeople").textContent=people.length;$("activePermits").textContent=people.filter(p=>status(p).allowed).length;$("insideCount").textContent=openEntries().length;$("todayLogs").textContent=logs.filter(l=>l.date===localDateKey()).length}
 function renderLogs(){
 
   let todayLogs = logs.filter(function(log){
@@ -2724,7 +2847,9 @@ async function handleScannedQR(qrText){
       return;
     }
 
-    const matches = people.filter(p => getLastFive(p.civilId) === civil);
+    await refreshBeforeSearch();
+
+    const matches = findByLastFive(civil);
 
     currentPerson = null;
 
@@ -3572,11 +3697,7 @@ $("detailsModal").addEventListener("click", function(event){
 
 
 function showInsidePeople(){
-  const inside=logs.filter(l=>
-    l.date===localDateKey() &&
-    l.type==="دخول" &&
-    !l.exitTime
-  );
+  const inside=openEntries();
 
   if(!inside.length){
     $("insidePeopleTable").innerHTML=
@@ -3889,7 +4010,6 @@ function startSecurityPolling() {
             renderPermitsPage();
             renderAdminPermitsCurrentList();
           }
-          hideAdminEditBox();
         }
 
         // نافذة التفاصيل
