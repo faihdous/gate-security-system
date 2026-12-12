@@ -12,408 +12,134 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap">
 <style>
-  .qr-print-box{
-  display:none;
-}
-
-@media print{
-  body *{
-    visibility:hidden!important;
-  }
-
-  #qrPrintBox,
-  #qrPrintBox *{
-    visibility:visible!important;
-  }
-
- #qrPrintBox{
-  display:flex!important;
-  position:absolute;
-  top:10mm;
-  right:10mm;
-  width:45mm;
-  min-height:52mm;
-  padding:4mm;
-  align-items:center;
-  flex-direction:column;
-  justify-content:center;
-  text-align:center;
-  border:1px solid #000;
-  background:#fff;
-}
-
-
-  #qrPrintCode{
-    width:35mm;
-    height:35mm;
-  }
-
-  #qrPrintBox h3{
-    margin:0 0 3mm;
-    font-size:14px;
-  }
-
-  #qrPrintBox p{
-  display:none!important;
-}
-
-
-  @page{
-    size:auto;
-    margin:0;
-  }
-}
-
-  .match-list{
-  display:grid;
-  gap:12px;
-  margin-top:18px;
-}
-
-.match-person{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:15px;
-  padding:16px;
-  border:1px solid #d8e8ef;
-  border-radius:15px;
-  background:linear-gradient(135deg,#fafdfe,#edf8fc);
-  transition:.25s ease;
-}
-
-.match-person:hover{
-  transform:translateY(-3px);
-  border-color:var(--cyan);
-  box-shadow:0 8px 20px rgba(3,60,90,.1);
-}
-
-.match-person-info b{
-  display:block;
-  color:var(--blue);
-  margin-bottom:6px;
-}
-
-.match-person-info small{
-  display:block;
-  color:var(--muted);
-  margin-top:4px;
-}
-
-.match-person button{
-  white-space:nowrap;
-}
-
-@media(max-width:600px){
-  .match-person{
-    align-items:stretch;
-    flex-direction:column;
-  }
-
-  .match-person button{
-    width:100%;
-  }
-}
-
 :root{
-  --navy:#031426;
-  --navy-2:#082b4b;
-  --blue:#0b4f83;
-  --blue-2:#137db4;
-  --cyan:#19c4e8;
-  --cyan-soft:#dff8ff;
-  --green:#087b42;
-  --red:#b52323;
-  --orange:#d58a00;
-  --gray:#65747d;
-  --bg:#eef7fb;
-  --text:#172633;
-  --muted:#728491;
-  --border:#d8e8ef;
-  --white:#fff;
-  --shadow:0 18px 45px rgba(3,35,62,.12);
-  --shadow-hover:0 24px 55px rgba(3,35,62,.2);
-  --glass:rgba(255,255,255,.78);
+  --navy:#02183f;
+  --navy-2:#0c2a5e;
+  --gold:#d5a656;
+  --gold-soft:#fbf3e3;
+  --blue:#12397a;
+  --bg:#eef1f6;
+  --card:#fff;
+  --text:#14213a;
+  --muted:#586581;
+  --border:#d9dfea;
+  --green:#0a7a43;
+  --green-soft:#def4e7;
+  --red:#b3201f;
+  --red-soft:#fde5e4;
+  --amber:#7d5700;
+  --amber-soft:#fdf0cc;
+  --radius:14px;
 }
 
-*{
-  box-sizing:border-box;
-  font-family:Tahoma,Arial,sans-serif;
-}
-
-html{
-  scroll-behavior:smooth;
-}
+*{box-sizing:border-box}
 
 body{
-  min-height:100vh;
   margin:0;
+  min-height:100vh;
   color:var(--text);
-  overflow-x:hidden;
-  background:
-    radial-gradient(circle at 8% 8%,rgba(25,196,232,.2),transparent 25%),
-    radial-gradient(circle at 92% 86%,rgba(49,201,132,.16),transparent 25%),
-    linear-gradient(135deg,#eef8fc 0%,#e3f1f7 45%,#f5fbfd 100%);
+  background:var(--bg);
+  font:16px/1.6 "IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;
 }
 
-body::before,
-body::after{
-  content:"";
-  position:fixed;
-  z-index:-1;
-  pointer-events:none;
-  border-radius:50%;
-  filter:blur(2px);
-  opacity:.5;
-  animation:floatShape 13s ease-in-out infinite alternate;
-}
+.hidden{display:none!important}
+h1,h2,h3,p{margin:0}
+button,input,textarea,select{font:inherit}
+.num{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
 
-body::before{
-  width:380px;
-  height:380px;
-  top:9%;
-  left:-190px;
-  background:radial-gradient(circle at 35% 35%,rgba(25,196,232,.35),transparent 68%);
-}
-
-body::after{
-  width:430px;
-  height:430px;
-  right:-220px;
-  bottom:-100px;
-  background:radial-gradient(circle at 45% 40%,rgba(39,194,126,.28),transparent 68%);
-  animation-delay:2s;
-}
-
-.hidden{
-  display:none!important;
-}
-
-button,
-input,
-textarea{
-  font:inherit;
-}
-
+/* ---------- buttons ---------- */
 button{
-  position:relative;
-  min-height:45px;
-  padding:11px 19px;
-  overflow:hidden;
-  border:0;
-  border-radius:13px;
+  min-height:44px;
+  padding:8px 18px;
+  border:1px solid transparent;
+  border-radius:10px;
   color:#fff;
-  background:linear-gradient(135deg,var(--blue),var(--blue-2));
-  box-shadow:0 8px 18px rgba(11,61,107,.2);
+  background:var(--blue);
+  font-weight:600;
   cursor:pointer;
-  transition:
-    transform .25s ease,
-    box-shadow .25s ease,
-    filter .25s ease;
+  transition:background .15s,border-color .15s;
 }
-
-button::after{
-  content:"";
-  position:absolute;
-  top:0;
-  left:-80%;
-  width:50%;
-  height:100%;
-  transform:skewX(-20deg);
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);
-  transition:left .55s ease;
+button:hover{background:var(--navy-2)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{
+  outline:3px solid var(--gold);
+  outline-offset:2px;
 }
-
-button:hover{
-  transform:translateY(-3px);
-  box-shadow:0 14px 28px rgba(11,61,107,.27);
-  filter:saturate(1.08);
+button.green{background:var(--green)}
+button.green:hover{background:#07602f}
+button.red{background:var(--red)}
+button.red:hover{background:#8d1615}
+button.plain,button.orange,button.gray{
+  color:var(--blue);
+  border-color:var(--border);
+  background:#fff;
 }
-
-button:hover::after{
-  left:130%;
-}
-
-button:active{
-  transform:translateY(-1px) scale(.98);
-}
-
-button:disabled{
-  opacity:.55;
-  background:#8999a2;
-  box-shadow:none;
+button.plain:hover,button.orange:hover,button.gray:hover{border-color:var(--blue);background:#f4f7fc}
+button.danger{color:var(--red);border-color:#e9bcbb;background:#fff}
+button.danger:hover{border-color:var(--red);background:var(--red-soft)}
+button:disabled,button:disabled:hover{
+  color:#8891a3;
+  border-color:transparent;
+  background:#e3e7ee;
   cursor:not-allowed;
-  transform:none;
 }
+.small button,button.small{min-height:38px;padding:5px 13px;font-size:14px}
+.actions{display:flex;flex-wrap:wrap;gap:9px}
 
-.green{
-  background:linear-gradient(135deg,#057139,#13b965);
-}
-
-.red{
-  background:linear-gradient(135deg,#971717,#dc3c3c);
-}
-
-.orange{
-  background:linear-gradient(135deg,#a96900,#edae1b);
-}
-
-.gray{
-  background:linear-gradient(135deg,#536771,#889ba5);
-}
-
-input,
-textarea{
+/* ---------- inputs ---------- */
+input,textarea{
   width:100%;
-  padding:14px 15px;
-  border:1px solid var(--border);
-  border-radius:13px;
-  outline:0;
+  min-height:48px;
+  padding:10px 14px;
+  border:1px solid #bcc6d8;
+  border-radius:10px;
   color:var(--text);
-  background:rgba(255,255,255,.92);
-  box-shadow:inset 0 1px 2px rgba(10,52,80,.03);
-  transition:
-    border-color .25s ease,
-    box-shadow .25s ease,
-    transform .25s ease,
-    background .25s ease;
-}
-
-input:hover,
-textarea:hover{
-  border-color:#b9d7e4;
   background:#fff;
 }
+input::placeholder{color:#7a859b}
+input:focus,textarea:focus{border-color:var(--blue)}
+textarea{min-height:90px;resize:vertical}
+label{display:block;margin:0 0 5px;font-size:14px;font-weight:600}
+.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:15px;margin-bottom:20px}
 
-input:focus,
-textarea:focus{
-  border-color:var(--cyan);
-  background:#fff;
-  box-shadow:0 0 0 4px rgba(25,196,232,.14),0 8px 18px rgba(12,79,115,.08);
-  transform:translateY(-2px);
-}
-
-textarea{
-  min-height:105px;
-  resize:vertical;
-}
-
-label{
-  display:block;
-  margin:12px 0 7px;
-  color:var(--blue);
-  font-weight:bold;
-}
-
+/* ---------- login ---------- */
 .login-page{
-  position:relative;
   min-height:100vh;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  padding:25px;
-  overflow:hidden;
-  background:
-    radial-gradient(circle at 20% 15%,rgba(25,196,232,.22),transparent 25%),
-    radial-gradient(circle at 85% 85%,rgba(29,175,112,.18),transparent 28%),
-    linear-gradient(135deg,#021021 0%,#062846 48%,#0b4d78 100%);
+  display:grid;
+  place-items:center;
+  padding:20px;
+  background:var(--navy);
 }
-
-.login-page::before,
-.login-page::after{
-  content:"";
-  position:absolute;
-  border:1px solid rgba(130,226,247,.22);
-  border-radius:50%;
-  pointer-events:none;
-  animation:rotateShape 28s linear infinite;
-}
-
-.login-page::before{
-  width:600px;
-  height:600px;
-  box-shadow:0 0 0 25px rgba(255,255,255,.025),0 0 0 70px rgba(255,255,255,.018);
-}
-
-.login-page::after{
-  width:880px;
-  height:880px;
-  animation-direction:reverse;
-  border-color:rgba(130,226,247,.13);
-}
-
 .login-box{
-  position:relative;
-  z-index:1;
   width:100%;
-  max-width:470px;
-  padding:36px 32px 31px;
-  overflow:hidden;
-  text-align:center;
-  border:1px solid rgba(255,255,255,.72);
-  border-radius:30px;
-  background:rgba(255,255,255,.93);
-  box-shadow:0 30px 90px rgba(0,0,0,.42),0 0 0 8px rgba(255,255,255,.05);
-  backdrop-filter:blur(18px);
-  animation:loginEnter .8s cubic-bezier(.2,.75,.2,1) both;
+  max-width:420px;
+  padding:26px;
+  border-radius:20px;
+  background:#fff;
+  border-bottom:6px solid var(--gold);
 }
-
-.login-box::before{
-  content:"";
-  position:absolute;
-  top:0;
-  right:0;
-  left:0;
-  height:5px;
-  background:linear-gradient(90deg,var(--cyan),#fff,var(--green));
-  background-size:200% 100%;
-  animation:gradientMove 5s linear infinite;
-}
-
-.logo{
-  width:145px;
-  height:145px;
-  display:block;
-  margin:auto;
-  object-fit:contain;
-  filter:drop-shadow(0 12px 16px rgba(4,48,76,.22));
-  animation:logoFloat 4.5s ease-in-out infinite;
-}
-
-.login-box h1{
-  margin:17px 0 9px;
-  color:var(--blue);
-  font-size:27px;
-  letter-spacing:-.5px;
-}
-
-.login-box p{
-  margin:0;
-  color:var(--muted);
-}
-
+.login-box .logo{display:block;width:104px;height:104px;margin:0 auto 10px;object-fit:contain}
+.login-box h1{color:var(--navy);font-size:25px;line-height:1.35;text-align:center}
+.login-box>p{margin-top:2px;color:var(--muted);font-size:14px;text-align:center}
 .login-tabs{
   display:grid;
   grid-template-columns:repeat(3,1fr);
-  gap:9px;
-  margin:24px 0 19px;
+  gap:4px;
+  margin:18px 0;
+  padding:4px;
+  border-radius:12px;
+  background:var(--bg);
 }
+.login-tabs button{padding:6px;color:var(--muted);background:transparent}
+.login-tabs button:hover{color:var(--navy)}
+.login-tabs button[aria-selected=true]{color:#fff;background:var(--navy)}
+#loginForm label{margin-top:12px}
+#loginForm button{width:100%;min-height:50px;margin-top:18px;font-size:17px}
+.error{min-height:24px;margin-top:8px;color:var(--red);font-weight:600;text-align:center}
 
-.login-tabs button{
-  min-height:47px;
-  padding:10px 8px;
-  font-size:13px;
-}
-
-.error{
-  min-height:24px;
-  margin-top:12px;
-  color:var(--red);
-  font-weight:bold;
-  animation:shake .35s ease;
-}
-
+/* ---------- page frame ---------- */
 header{
   position:sticky;
   top:0;
@@ -421,670 +147,261 @@ header{
   display:flex;
   align-items:center;
   justify-content:space-between;
-  gap:22px;
-  min-height:94px;
-  padding:14px 34px;
+  gap:14px;
+  padding:9px max(20px,calc((100vw - 1180px)/2));
   color:#fff;
-  background:
-    linear-gradient(115deg,rgba(2,17,34,.98),rgba(8,63,102,.97)),
-    radial-gradient(circle at 80% 0%,rgba(25,196,232,.28),transparent 35%);
-  box-shadow:0 10px 30px rgba(3,28,52,.28);
-  backdrop-filter:blur(12px);
+  background:var(--navy);
+  border-bottom:3px solid var(--gold);
 }
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand img{width:50px;height:50px;object-fit:contain;border-radius:50%;background:#fff}
+.brand h2{font-size:19px;line-height:1.3}
+.header-left{display:flex;align-items:center;gap:13px;font-size:14px}
+.header-left span{color:#d7deec}
+button.logout{min-height:40px;padding:5px 14px;border-color:#5d709a;background:transparent;font-size:14px;white-space:nowrap}
+button.logout:hover{border-color:#fff;background:var(--navy-2)}
+main{max-width:1180px;margin:0 auto;padding:20px 20px 60px}
 
-header::after{
-  content:"";
-  position:absolute;
-  right:0;
-  bottom:0;
-  left:0;
-  height:2px;
-  background:linear-gradient(90deg,transparent,var(--cyan),transparent);
-  opacity:.8;
-}
-
-.brand{
+.tabs{
   display:flex;
-  align-items:center;
-  gap:15px;
+  gap:4px;
+  margin-bottom:18px;
+  overflow-x:auto;
+  border-bottom:1px solid var(--border);
 }
-
-.brand img{
-  width:69px;
-  height:69px;
-  padding:4px;
-  object-fit:contain;
-  border:3px solid rgba(255,255,255,.9);
-  border-radius:50%;
-  background:#fff;
-  box-shadow:0 0 0 5px rgba(255,255,255,.09),0 9px 22px rgba(0,0,0,.25);
-  animation:logoFloat 4.5s ease-in-out infinite;
+.tabs button{
+  min-height:48px;
+  padding:8px 18px;
+  border:0;
+  border-bottom:3px solid transparent;
+  border-radius:0;
+  color:var(--muted);
+  background:transparent;
+  white-space:nowrap;
 }
+.tabs button:hover{color:var(--navy)}
+.tabs button[aria-selected=true]{color:var(--navy);border-bottom-color:var(--gold)}
+.tabs button:focus-visible{outline-offset:-3px}
 
-.brand h2{
-  margin:0 0 5px;
-  font-size:22px;
-}
-
-.brand small{
-  color:#cce9f5;
-}
-
-.header-left{
-  display:flex;
-  align-items:center;
-  gap:13px;
-  font-weight:bold;
-}
-
-.logout{
-  border:1px solid rgba(255,255,255,.55);
-  background:rgba(255,255,255,.1);
-  box-shadow:none;
-}
-
-.logout:hover{
-  background:rgba(255,255,255,.2);
-  box-shadow:0 8px 20px rgba(0,0,0,.18);
-}
-
-main{
-  max-width:1320px;
-  margin:34px auto;
-  padding:0 20px;
-  animation:pageEnter .65s ease both;
-}
-
-.stats{
-  display:grid;
-  grid-template-columns:repeat(4,1fr);
-  gap:18px;
-  margin-bottom:25px;
-}
-
-.stat,
 .card{
-  border:1px solid rgba(207,226,235,.88);
-  border-radius:21px;
-  background:var(--glass);
-  box-shadow:var(--shadow);
-  backdrop-filter:blur(13px);
+  margin-bottom:18px;
+  padding:20px;
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  background:var(--card);
 }
+.card-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:15px}
+.card h2,.card h3{color:var(--navy);font-size:19px;line-height:1.4}
+.hint{color:var(--muted);font-size:14px}
+.empty{padding:26px 14px;color:var(--muted);text-align:center;border-radius:10px;background:var(--bg)}
 
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
 .stat{
-  position:relative;
-  min-height:125px;
-  padding:23px;
-  overflow:hidden;
-  transition:transform .3s ease,box-shadow .3s ease;
-}
-
-.stat::before{
-  content:"";
-  position:absolute;
-  top:0;
-  right:0;
-  width:6px;
-  height:100%;
-  background:linear-gradient(180deg,var(--cyan),var(--blue-2));
-}
-
-.stat::after{
-  content:"";
-  position:absolute;
-  left:-45px;
-  bottom:-65px;
-  width:150px;
-  height:150px;
-  border-radius:50%;
-  background:rgba(25,196,232,.1);
-}
-
-.stat:hover{
-  transform:translateY(-7px);
-  box-shadow:var(--shadow-hover);
-}
-
-.stat span{
-  position:relative;
-  z-index:1;
-  color:var(--muted);
-  font-size:14px;
-}
-
-.stat strong{
-  position:relative;
-  z-index:1;
   display:block;
-  margin-top:10px;
-  color:var(--blue);
-  font-size:33px;
-  letter-spacing:.5px;
+  width:100%;
+  padding:13px 16px;
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  color:var(--text);
+  background:#fff;
+  text-align:right;
+  font-weight:400;
 }
+button.stat:hover{border-color:var(--blue);background:#f8fafd}
+.stat span{display:block;color:var(--muted);font-size:14px}
+.stat strong{display:block;color:var(--navy);font-size:29px;line-height:1.3}
 
-.card{
-  position:relative;
-  padding:25px;
-  margin-bottom:24px;
-  animation:cardEnter .65s ease both;
+/* ---------- security: search ---------- */
+.gate-search{display:grid;grid-template-columns:1fr auto auto;gap:10px}
+.gate-search input{
+  min-height:64px;
+  font-size:28px;
+  font-weight:600;
+  text-align:center;
+  letter-spacing:.28em;
+  direction:ltr;
 }
+.gate-search input::placeholder{font-size:17px;font-weight:400;letter-spacing:0}
+.gate-search button{min-height:64px;padding:8px 28px;font-size:18px}
+#qr-reader{width:100%;max-width:420px;margin:0 auto}
+#qr-reader:not(:empty){margin-top:16px}
 
-.card::before{
-  content:"";
-  position:absolute;
-  top:0;
-  right:25px;
-  left:25px;
-  height:1px;
-  background:linear-gradient(90deg,transparent,rgba(25,196,232,.48),transparent);
-}
+/* ---------- security: result ---------- */
+.person{padding:0;overflow:hidden}
+.person .body{padding:20px}
+.verdict{padding:17px 20px;color:#fff}
+.verdict b{display:block;font-size:31px;line-height:1.3}
+.verdict span{font-size:17px}
+.verdict.ok{background:var(--green)}
+.verdict.no{background:var(--red)}
+.verdict.in{background:var(--blue)}
+.person-main{display:grid;grid-template-columns:250px 1fr;gap:20px;align-items:start}
+.person-main.no-photo{grid-template-columns:1fr}
+.person-main img{display:block;width:100%;border:1px solid var(--border);border-radius:10px}
+.person-main h2{margin-bottom:12px;font-size:25px}
+.info-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:11px 20px;margin:0}
+.info-grid dt{color:var(--muted);font-size:13px}
+.info-grid dd{margin:0;font-weight:600}
+.note{margin-top:15px;padding:11px 14px;border-radius:10px;background:var(--amber-soft);color:var(--amber)}
+.gate-actions{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;margin-top:20px}
+.gate-actions button{min-height:62px;font-size:19px}
 
-.card h2{
-  display:flex;
-  align-items:center;
-  gap:11px;
-  margin:0 0 19px;
-  color:var(--blue);
-  font-size:20px;
-}
-
-.card h2::before{
-  content:"";
-  width:7px;
-  height:28px;
-  border-radius:10px;
-  background:linear-gradient(180deg,var(--cyan),var(--blue-2));
-  box-shadow:0 4px 12px rgba(25,196,232,.28);
-}
-
-.search-row{
-  display:grid;
-  grid-template-columns:1fr auto;
-  gap:11px;
-}
-
-.form-grid,
-.info-grid{
-  display:grid;
-  grid-template-columns:repeat(2,1fr);
-  gap:15px;
-}
-
-.person{
-  display:block;
-}
-
-.info-item{
-  padding:14px;
-  border:1px solid #dfedf2;
-  border-radius:13px;
-  background:linear-gradient(135deg,rgba(250,253,254,.95),rgba(235,246,250,.85));
-  transition:transform .25s ease,border-color .25s ease;
-}
-
-.info-item:hover{
-  transform:translateY(-3px);
-  border-color:#b9dce8;
-}
-
-.info-item b{
-  display:block;
-  margin-bottom:7px;
-  color:var(--muted);
-  font-size:12px;
-}
-
-.status{
-  display:inline-flex;
-  align-items:center;
-  gap:7px;
-  padding:8px 14px;
-  border-radius:22px;
-  font-size:13px;
-  font-weight:bold;
-}
-
-.status::before{
-  content:"";
-  width:8px;
-  height:8px;
-  border-radius:50%;
-  background:currentColor;
-  box-shadow:0 0 0 0 currentColor;
-  animation:pulseStatus 1.8s infinite;
-}
-
-.active{
-  color:#08723b;
-  background:#d8f3e3;
-}
-
-.expired,
-.rejected{
-  color:#9d1d1d;
-  background:#ffe0e0;
-}
-
-.warning{
-  color:#856300;
-  background:#fff0c6;
-}
-
-.actions{
-  display:flex;
-  flex-wrap:wrap;
-  gap:10px;
-  margin-top:21px;
-}
-
-.document{
-  margin-top:21px;
-  padding-top:18px;
-  border-top:1px solid var(--border);
-}
-
-.document-image{
-  display:block;
-  width:280px;
-  max-width:100%;
-  margin-top:11px;
-  border:4px solid #fff;
-  border-radius:14px;
-  box-shadow:0 10px 22px rgba(0,0,0,.13);
-}
-
-.upload-preview{
-  display:block;
-  width:155px;
-  height:125px;
-  object-fit:cover;
-  margin-top:10px;
-  border:3px solid #fff;
-  border-radius:13px;
-  box-shadow:0 7px 16px rgba(0,0,0,.12);
-}
-
-.hint{
-  margin-top:11px;
-  color:var(--muted);
-  font-size:13px;
-}
-
-.hint b{
-  color:var(--blue);
-}
-
-.field-list{
-  display:grid;
-  gap:11px;
-}
-
-.field-row{
+.match-list{display:grid;gap:10px;margin-top:14px}
+.match-person{
   display:flex;
   align-items:center;
   justify-content:space-between;
-  gap:13px;
-  padding:15px;
-  border:1px solid #dfebf0;
-  border-radius:14px;
-  background:rgba(247,251,253,.85);
-  transition:transform .25s ease,background .25s ease,border-color .25s ease;
+  gap:14px;
+  padding:13px 16px;
+  border:1px solid var(--border);
+  border-radius:10px;
 }
+.match-person b{display:block;font-size:17px}
+.match-person small{display:block;color:var(--muted);font-size:14px}
 
-.field-row:hover{
-  transform:translateX(-5px);
-  border-color:#b8dce8;
-  background:#edf8fc;
+/* ---------- status ---------- */
+.status{display:inline-block;padding:2px 11px;border-radius:20px;font-size:13px;font-weight:600;white-space:nowrap}
+.active{color:#075f34;background:var(--green-soft)}
+.expired,.rejected{color:#911817;background:var(--red-soft)}
+.warning{color:var(--amber);background:var(--amber-soft)}
+
+/* ---------- tables, shown as cards on phones ---------- */
+.table-wrapper{overflow-x:auto;border:1px solid var(--border);border-radius:10px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 12px;text-align:right;font-size:14px;vertical-align:middle}
+th{color:var(--muted);background:var(--bg);font-size:13px;white-space:nowrap}
+td{border-top:1px solid var(--border)}
+td:first-child{font-weight:600}
+
+/* ---------- permits ---------- */
+.permit-search{display:grid;grid-template-columns:1fr auto;gap:10px;margin-bottom:10px}
+.permit-search input{min-height:54px;font-size:18px}
+.permit-count{margin:4px 0 12px}
+.permit{
+  display:grid;
+  grid-template-columns:1fr auto;
+  gap:6px 18px;
+  align-items:center;
+  padding:14px 0;
+  border-top:1px solid var(--border);
 }
+.permit-name{display:flex;flex-wrap:wrap;align-items:center;gap:4px 11px;font-size:17px;font-weight:600}
+.permit-meta{display:flex;flex-wrap:wrap;gap:1px 18px;color:var(--muted);font-size:14px}
+.more{width:100%;margin-top:12px}
 
-.field-row small{
-  display:block;
-  margin-top:5px;
-  color:var(--muted);
-}
+.field-list{display:grid}
+.field-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--border)}
+.field-row small{display:block;color:var(--muted)}
+.field-actions{display:flex;flex-wrap:wrap;gap:8px}
+.field-actions button{min-height:38px;padding:5px 13px;font-size:14px}
+.field-actions button.red{color:var(--red);border-color:#e9bcbb;background:#fff}
+.field-actions button.red:hover{background:var(--red-soft)}
+.search-row{display:grid;grid-template-columns:1fr auto;gap:10px}
 
-.field-actions{
-  display:flex;
-  flex-wrap:wrap;
-  gap:8px;
-}
+details.risky{margin-top:22px;border:1px solid #e9bcbb;border-radius:10px}
+details.risky summary{padding:11px 15px;color:var(--red);font-weight:600;cursor:pointer}
+details.risky div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:0 15px 15px}
 
-.field-actions button{
-  min-height:38px;
-  padding:8px 13px;
-  font-size:13px;
-}
-
-.table-wrapper{
-  overflow-x:auto;
-  border:1px solid #dfebf0;
-  border-radius:15px;
-  box-shadow:0 5px 18px rgba(3,43,70,.05);
-}
-
-table{
-  width:100%;
-  min-width:850px;
-  border-collapse:separate;
-  border-spacing:0;
-  overflow:hidden;
-}
-
-th,
-td{
-  padding:14px 11px;
-  border-bottom:1px solid var(--border);
-  text-align:right;
-  font-size:13px;
-}
-
-th{
-  color:#fff;
-  background:linear-gradient(135deg,var(--navy-2),var(--blue-2));
-  white-space:nowrap;
-}
-
-tbody tr{
-  transition:background .2s ease,transform .2s ease;
-}
-
-tbody tr:hover{
-  background:#eef9fc;
-}
-
-tbody tr:last-child td{
-  border-bottom:0;
-}
-
-.empty{
-  padding:32px;
-  color:var(--muted);
-  text-align:center;
-  border:2px dashed #cfe1e9;
-  border-radius:14px;
-  background:rgba(250,253,254,.55);
-}
-
-.edit-box{
-  margin-top:21px;
-  padding:21px;
-  border:2px solid #cce4ed;
-  border-radius:17px;
-  background:linear-gradient(135deg,rgba(249,253,254,.96),rgba(233,246,251,.9));
-  box-shadow:0 10px 25px rgba(3,60,90,.07);
-  animation:cardEnter .5s ease both;
-}
-
-.edit-box h3{
-  margin:0 0 17px;
-  color:var(--blue);
-}
-
-#toast{
-  display:none;
-  position:fixed;
-  right:24px;
-  bottom:24px;
-  z-index:30;
-  max-width:calc(100% - 48px);
-  padding:16px 21px;
-  color:#fff;
-  border-radius:14px;
-  font-weight:bold;
-  box-shadow:0 15px 35px rgba(0,0,0,.25);
-  animation:toastEnter .35s ease both;
-}
-
-@keyframes loginEnter{
-  from{opacity:0;transform:translateY(30px) scale(.95)}
-  to{opacity:1;transform:none}
-}
-
-@keyframes pageEnter{
-  from{opacity:0;transform:translateY(15px)}
-  to{opacity:1;transform:none}
-}
-
-@keyframes cardEnter{
-  from{opacity:0;transform:translateY(15px)}
-  to{opacity:1;transform:none}
-}
-
-@keyframes logoFloat{
-  0%,100%{transform:translateY(0) rotate(0)}
-  50%{transform:translateY(-7px) rotate(1deg)}
-}
-
-@keyframes floatShape{
-  from{transform:translate(0,0) scale(1)}
-  to{transform:translate(70px,-35px) scale(1.12)}
-}
-
-@keyframes rotateShape{
-  to{transform:rotate(360deg)}
-}
-
-@keyframes gradientMove{
-  0%{background-position:0 0}
-  100%{background-position:200% 0}
-}
-
-@keyframes pulseStatus{
-  0%,100%{box-shadow:0 0 0 0 currentColor}
-  50%{box-shadow:0 0 0 5px transparent}
-}
-
-@keyframes toastEnter{
-  from{opacity:0;transform:translateY(15px) scale(.95)}
-  to{opacity:1;transform:none}
-}
-
-@keyframes shake{
-  0%,100%{transform:translateX(0)}
-  25%{transform:translateX(-4px)}
-  75%{transform:translateX(4px)}
-}
-
-@media(max-width:850px){
-  header{
-    align-items:flex-start;
-    flex-direction:column;
-    padding:15px 20px;
-  }
-
-  .header-left{
-    width:100%;
-    justify-content:space-between;
-  }
-
-  .stats{
-    grid-template-columns:repeat(2,1fr);
-  }
-
-  .person{
-    grid-template-columns:1fr;
-  }
-}
-
-@media(max-width:600px){
-  .login-box{
-    padding:27px 18px;
-  }
-
-  .logo{
-    width:125px;
-    height:125px;
-  }
-
-  .brand img{
-    width:59px;
-    height:59px;
-  }
-
-  .brand h2{
-    font-size:18px;
-  }
-
-  main{
-    margin:22px auto;
-    padding:0 12px;
-  }
-
-  .stats{
-    gap:10px;
-  }
-
-  .stat{
-    min-height:108px;
-    padding:16px 12px;
-  }
-
-  .stat strong{
-    font-size:25px;
-  }
-
-  .card{
-    padding:17px;
-    border-radius:17px;
-  }
-
-  .form-grid,
-  .info-grid,
-  .search-row{
-    grid-template-columns:1fr;
-  }
-
-  .actions button{
-    width:100%;
-  }
-
-  .field-row{
-    align-items:stretch;
-    flex-direction:column;
-  }
-
-  .field-actions button{
-    flex:1;
-  }
-
-  #toast{
-    right:14px;
-    bottom:14px;
-    max-width:calc(100% - 28px);
-  }
-}
-  /* جعل مربعات الإحصائيات قابلة للضغط */
-.clickable-stat{
-  cursor:pointer;
-  user-select:none;
-}
-
-.clickable-stat small{
-  position:relative;
-  z-index:2;
-  display:block;
-  margin-top:8px;
-  color:var(--blue-2);
-  font-size:11px;
-  opacity:.8;
-}
-
-.clickable-stat:hover small{
-  opacity:1;
-}
-
-/* خلفية نافذة التفاصيل */
+/* ---------- dialog and toast ---------- */
 .details-modal{
   position:fixed;
   inset:0;
   z-index:100;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  padding:20px;
-  background:rgba(3,20,38,.65);
-  backdrop-filter:blur(6px);
-}
-
-/* صندوق التفاصيل */
-.details-box{
-  width:min(1100px,100%);
-  max-height:85vh;
-  overflow:auto;
-  padding:25px;
-  border-radius:22px;
-  background:#fff;
-  box-shadow:0 25px 80px rgba(0,0,0,.3);
-  animation:cardEnter .3s ease both;
-}
-
-/* عنوان نافذة التفاصيل */
-.details-header{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:15px;
-  margin-bottom:20px;
-}
-
-.details-header h2{
-  margin:0;
-  color:var(--blue);
-}
-
-/* زر إغلاق نافذة التفاصيل */
-.close-details{
-  min-width:45px;
-  padding:8px 14px;
-  background:linear-gradient(135deg,#971717,#dc3c3c);
-}
-#adminLogsTable{
-  max-height:600px;
-  overflow-y:auto;
-  overflow-x:auto;
-}
-
-
-#adminLogsTable .table-wrapper{
-  overflow:visible;
-}
-
-  .admin-actions{
   display:grid;
-  grid-template-columns:1fr 180px 180px;
-  gap:12px;
-  align-items:center;
-  margin-bottom:14px;
+  place-items:center;
+  padding:16px;
+  background:rgba(2,16,42,.62);
 }
-
-.admin-actions input{
-  min-height:52px;
-}
-
-.admin-actions button{
-  min-height:52px;
-  font-weight:bold;
-}
-
-.search-admin-btn{
-  background:linear-gradient(135deg,#087b42,#13b965);
-}
-
-.export-admin-btn{
-  background:linear-gradient(135deg,#a96900,#edae1b);
-}
-
-.clear-admin-btn{
-  background:linear-gradient(135deg,#971717,#dc3c3c);
+.details-box{width:min(1100px,100%);max-height:90vh;overflow:auto;padding:20px;border-radius:16px;background:#fff}
+.details-box.narrow{width:min(760px,100%)}
+.details-header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
+.details-header h2{color:var(--navy);font-size:20px}
+#toast{
+  display:none;
+  position:fixed;
+  right:20px;
+  bottom:20px;
+  z-index:200;
+  max-width:calc(100% - 40px);
+  padding:13px 20px;
+  border-radius:10px;
+  color:#fff;
+  font-weight:600;
+  box-shadow:0 8px 26px rgba(2,16,42,.3);
 }
 
 @media(max-width:700px){
-  .admin-actions{
-    grid-template-columns:1fr;
-  }
+  header{padding:8px 12px}
+  .brand{gap:9px}
+  .brand img{width:42px;height:42px}
+  .brand h2{font-size:16px}
+  .header-left{gap:9px}
+  .header-left span{font-size:12px;line-height:1.4}
+  main{padding:14px 12px 50px}
+  .card{padding:15px}
+  .tabs button{flex:1;padding:8px 11px}
+  .stats{grid-template-columns:repeat(2,1fr);gap:9px}
+  .stat{padding:10px 13px}
+  .stat strong{font-size:24px}
+  .form-grid{grid-template-columns:1fr}
+
+  .gate-search{grid-template-columns:1fr 1fr}
+  .gate-search input{grid-column:1/-1}
+  .gate-search button{padding:8px}
+  .person{padding:0}
+  .person .body{padding:15px}
+  /* في التلفون: الاسم ثم الملاحظات ثم الأزرار، وبعدها البيانات والصورة */
+  .person .body{display:flex;flex-direction:column;gap:13px}
+  .person-main,.person-main>div:not(.photo){display:contents}
+  .person-main h2{margin:0}
+  .person-main .note{margin:0}
+  .gate-actions{order:1;margin:0}
+  .person-main .info-grid{order:2}
+  .person-main .photo{order:3}
+  .gate-actions{grid-template-columns:1fr 1fr}
+  .gate-actions button:last-child{grid-column:1/-1;min-height:50px;font-size:16px}
+
+  .permit{grid-template-columns:1fr}
+  .permit .actions{margin-top:6px}
+  .permit .actions button{flex:1 1 auto}
+
+  .table-wrapper{overflow:visible;border:0;border-radius:0}
+  table,tbody,tr,td{display:block}
+  thead{display:none}
+  tr{margin-bottom:10px;padding:7px 14px;border:1px solid var(--border);border-radius:10px}
+  td{display:flex;justify-content:space-between;gap:16px;padding:5px 0;border:0;text-align:left}
+  td::before{content:attr(data-label);flex:none;color:var(--muted);font-weight:400}
+  td:first-child{font-size:16px}
+  td:empty{display:none}
 }
 
-  
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---------- printing a QR ---------- */
+.qr-print-box{display:none}
+@media print{
+  body *{visibility:hidden!important}
+  #qrPrintBox,#qrPrintBox *{visibility:visible!important}
+  #qrPrintBox{
+    display:flex!important;
+    position:absolute;
+    top:10mm;
+    right:10mm;
+    width:45mm;
+    min-height:52mm;
+    padding:4mm;
+    align-items:center;
+    flex-direction:column;
+    justify-content:center;
+    text-align:center;
+    border:1px solid #000;
+    background:#fff;
+  }
+  #qrPrintCode{width:35mm;height:35mm}
+  #qrPrintBox h3{margin:0 0 3mm;font-size:14px}
+  #qrPrintBox p{display:none!important}
+  @page{size:auto;margin:0}
+}
 </style>
 </head>
 
@@ -1092,368 +409,233 @@ tbody tr:last-child td{
 
 <section id="loginPage" class="login-page">
 <div class="login-box">
-<img src="logo.png" class="logo" alt="شعار وزارة الداخلية">
-<h1>نظام أمن البوابات</h1>
-<p id="loginDescription">اختر نوع الدخول وأدخل رمز الدخول</p>
+  <img src="logo.png" class="logo" alt="شعار الجنسية والجوازات">
+  <h1>نظام أمن البوابات</h1>
+  <p id="loginDescription">الدخول لمستخدمي الأمن</p>
 
-<div class="login-tabs">
-  <button
-    type="button"
-    id="securityTab"
-    onclick="selectLoginType('security')">
-    دخول الأمن
-  </button>
+  <div class="login-tabs" role="tablist">
+    <button type="button" role="tab" id="securityTab" aria-selected="true" onclick="selectLoginType('security')">الأمن</button>
+    <button type="button" role="tab" id="permitsTab" aria-selected="false" onclick="selectLoginType('permits')">التصاريح</button>
+    <button type="button" role="tab" id="adminTab" aria-selected="false" onclick="selectLoginType('admin')">الإدارة</button>
+  </div>
 
-  <button
-    type="button"
-    id="permitsTab"
-    class="gray"
-    onclick="selectLoginType('permits')">
-    دخول التصاريح
-  </button>
+  <form id="loginForm">
+    <label for="username">اسم المستخدم</label>
+    <input id="username" type="text" autocomplete="username" required>
 
-  <button
-    type="button"
-    id="adminTab"
-    class="gray"
-    onclick="selectLoginType('admin')">
-    دخول الإدارة
-  </button>
-</div>
+    <label for="accessCode">كلمة المرور</label>
+    <input id="accessCode" type="password" autocomplete="current-password" required>
 
-
-<form id="loginForm">
-<label>اسم المستخدم</label>
-<input
-  id="username"
-  type="text"
-  placeholder="أدخل اسم المستخدم"
-  required
->
-
-
-<label>كلمة المرور</label>
-<input
-  id="accessCode"
-  type="password"
-  placeholder="أدخل كلمة المرور"
-  required
->
-
-<button type="submit" style="width:100%;margin-top:16px">
-
-  دخول النظام
-</button>
-
-<div id="loginError" class="error"></div>
-</form>
-
+    <button type="submit">دخول</button>
+    <div id="loginError" class="error" role="alert"></div>
+  </form>
 </div>
 </section>
 
 <section id="securityPage" class="hidden">
 <header>
-<div class="brand"><img src="logo.png"><div><h2>نظام أمن البوابات</h2><small>تسجيل دخول وخروج العمال</small></div></div>
-<div class="header-left"><span id="securityUserName">مسؤول الأمن</span><button class="logout" onclick="logout()">تسجيل الخروج</button></div>
+  <div class="brand"><img src="logo.png" alt=""><h2>أمن البوابات</h2></div>
+  <div class="header-left"><span id="securityUserName">مستخدم الأمن</span><button class="logout" onclick="logout()">خروج</button></div>
 </header>
 
 <main>
-<section class="stats">
-<div class="stat"><span>إجمالي الأشخاص</span><strong id="totalPeople">0</strong></div>
-<div class="stat"><span>التصاريح الفعالة</span><strong id="activePermits">0</strong></div>
-<div class="stat"><span>الموجودون داخل المبنى</span><strong id="insideCount">0</strong></div>
-<div class="stat"><span>عمليات اليوم</span><strong id="todayLogs">0</strong></div>
-</section>
+  <section class="card">
+    <div class="card-head"><h2>التحقق من التصريح</h2></div>
+    <div class="gate-search">
+      <input
+        id="civilId"
+        aria-label="آخر 5 أرقام من الرقم المدني"
+        placeholder="آخر 5 أرقام من الرقم المدني"
+        maxlength="5"
+        inputmode="numeric"
+        autocomplete="off"
+        onkeydown="if(event.key === 'Enter') searchPerson()"
+      >
+      <button type="button" onclick="searchPerson()">بحث</button>
+      <button type="button" class="plain" id="qrScannerButton" onclick="toggleQRScanner()">مسح QR</button>
+    </div>
+    <div id="qr-reader"></div>
+  </section>
 
-<section class="card">
-  <h2>التحقق من تصريح الدخول</h2>
+  <section id="personResult" class="card person hidden" aria-live="polite"></section>
 
-  <div class="search-row">
-    <input
-      id="civilId"
-      placeholder="أدخل آخر 5 أرقام من الرقم المدني"
-      maxlength="5"
-      inputmode="numeric"
-      autocomplete="off"
-      onkeydown="if(event.key === 'Enter') searchPerson()"
-    >
+  <section class="stats">
+    <div class="stat"><span>داخل المبنى الآن</span><strong id="insideCount">0</strong></div>
+    <div class="stat"><span>عمليات اليوم</span><strong id="todayLogs">0</strong></div>
+    <div class="stat"><span>التصاريح الفعالة</span><strong id="activePermits">0</strong></div>
+    <div class="stat"><span>كل التصاريح</span><strong id="totalPeople">0</strong></div>
+  </section>
 
-    <button type="button" onclick="searchPerson()">
-      بحث
-    </button>
-  </div>
-
-  <div class="hint">
-    أدخل آخر 5 أرقام من الرقم المدني فقط.
-  </div>
-
-  <!-- قارئ QR يظهر هنا -->
-  <div
-    id="qr-reader"
-    style="width:100%;max-width:420px;margin:18px auto 0">
-  </div>
-
-  <button
-    type="button"
-    class="gray"
-    onclick="toggleQRScanner()"
-    id="qrScannerButton"
-    style="width:100%;margin-top:10px">
-    فتح قارئ QR
-  </button>
-</section>
-
-
-<section id="personResult" class="card person hidden"></section>
-
-<section class="card">
-<h2>عمليات اليوم</h2>
-<div class="actions">
-<button class="green" onclick="sendTodayToWhatsApp()">إرسال عمليات اليوم واتساب</button>
-<button class="green" onclick="exportTodayLogs()">تصدير عمليات اليوم Excel</button>
-<button class="orange" onclick="exportAllLogs()">تصدير جميع السجلات Excel</button>
-</div>
-<div id="logsContainer"></div>
-</section>
+  <section class="card">
+    <div class="card-head">
+      <h2>عمليات اليوم</h2>
+      <div class="actions small">
+        <button class="plain" onclick="sendTodayToWhatsApp()">إرسال واتساب</button>
+        <button class="plain" onclick="exportTodayLogs()">Excel اليوم</button>
+        <button class="plain" onclick="exportAllLogs()">Excel كل السجلات</button>
+      </div>
+    </div>
+    <div id="logsContainer"></div>
+  </section>
 </main>
 </section>
 
 <section id="permitsPage" class="hidden">
 <header>
-<div class="brand"><img src="logo.png"><div><h2>صفحة التصاريح</h2><small>إدارة التصاريح والحقول والصور</small></div></div>
-<div class="header-left"><span>مسؤول التصاريح</span><button class="logout" onclick="permitsLogout()">تسجيل الخروج</button></div>
+  <div class="brand"><img src="logo.png" alt=""><h2>التصاريح</h2></div>
+  <div class="header-left"><span>مسؤول التصاريح</span><button class="logout" onclick="permitsLogout()">خروج</button></div>
 </header>
 
 <main>
-  <section class="stats" style="margin-bottom:25px">
-  <div class="stat clickable-stat" onclick="showPermitsDetails('entries')">
-    <span>إجمالي عمليات الدخول</span>
-    <strong id="permitsTotalEntries">0</strong>
-    <small>اضغط لعرض التفاصيل</small>
+  <div class="tabs" role="tablist" data-tabs="permits">
+    <button type="button" role="tab" data-tab="list" aria-selected="true" onclick="showTab('permits','list')">التصاريح</button>
+    <button type="button" role="tab" data-tab="add" aria-selected="false" onclick="showTab('permits','add')">إضافة تصريح</button>
+    <button type="button" role="tab" data-tab="fields" aria-selected="false" onclick="showTab('permits','fields')">الحقول</button>
   </div>
 
-  <div class="stat clickable-stat" onclick="showPermitsDetails('exits')">
-    <span>إجمالي عمليات الخروج</span>
-    <strong id="permitsTotalExits">0</strong>
-    <small>اضغط لعرض التفاصيل</small>
+  <div data-panel="permits-list">
+    <section class="stats">
+      <button type="button" class="stat" onclick="showPermitsDetails('today')"><span>دخول اليوم</span><strong id="permitsTodayEntries">0</strong></button>
+      <button type="button" class="stat" onclick="showPermitsDetails('entries')"><span>كل عمليات الدخول</span><strong id="permitsTotalEntries">0</strong></button>
+      <button type="button" class="stat" onclick="showPermitsDetails('exits')"><span>كل عمليات الخروج</span><strong id="permitsTotalExits">0</strong></button>
+      <button type="button" class="stat" onclick="showPermitsDetails('rejected')"><span>المحاولات المرفوضة</span><strong id="permitsTotalRejected">0</strong></button>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>البحث عن تصريح</h2>
+        <button type="button" class="plain small" onclick="downloadAllQR()">حفظ كل أكواد QR</button>
+      </div>
+      <div class="permit-search">
+        <input id="permitsSearch" aria-label="الرقم المدني أو الاسم" placeholder="الرقم المدني أو الاسم" autocomplete="off" oninput="searchPermits('permits')">
+        <button type="button" class="plain" onclick="clearPermitSearch('permits')">مسح</button>
+      </div>
+      <div id="permitsList"></div>
+    </section>
   </div>
 
-  <div class="stat clickable-stat" onclick="showPermitsDetails('rejected')">
-    <span>المحاولات المرفوضة</span>
-    <strong id="permitsTotalRejected">0</strong>
-    <small>اضغط لعرض التفاصيل</small>
+  <div data-panel="permits-add" class="hidden">
+    <section class="card">
+      <div class="card-head"><h2>إضافة تصريح جديد</h2></div>
+      <form id="permitForm">
+        <div id="permitFields" class="form-grid"></div>
+        <button class="green">حفظ التصريح</button>
+      </form>
+    </section>
   </div>
 
-  <div class="stat clickable-stat" onclick="showPermitsDetails('today')">
-    <span>عمليات دخول اليوم</span>
-    <strong id="permitsTodayEntries">0</strong>
-    <small>اضغط لعرض التفاصيل</small>
+  <div data-panel="permits-fields" class="hidden">
+    <section class="card">
+      <div class="card-head"><h2>إضافة حقل جديد</h2></div>
+      <div class="search-row">
+        <input id="newFieldName" aria-label="اسم الحقل" placeholder="مثال: القسم أو رقم المركبة">
+        <button type="button" onclick="addCustomField()">إضافة</button>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>الحقول الحالية</h2></div>
+      <div id="allFieldsList" class="field-list"></div>
+    </section>
   </div>
-</section>
-
-<section class="card">
-<h2>إضافة تصريح جديد</h2>
-<form id="permitForm"><div id="permitFields" class="form-grid"></div><div class="actions"><button class="green">حفظ التصريح</button></div></form>
-</section>
-
-<section class="card">
-<h2>إضافة حقل جديد</h2>
-<div class="search-row"><input id="newFieldName" placeholder="مثال: القسم أو رقم المركبة"><button onclick="addCustomField()">إضافة حقل</button></div>
-</section>
-
-<section class="card">
-<h2>إلغاء أو إعادة تفعيل الحقول</h2>
-<div id="allFieldsList" class="field-list"></div>
-</section>
-
-<section class="card">
-<h2>إلغاء تصريح</h2>
-<div class="search-row"><input id="cancelCivilId" placeholder="أدخل الرقم المدني"><button class="red" onclick="cancelPermit()">إلغاء التصريح</button></div>
-</section>
-
-<section class="card">
-<h2>البحث عن تصريح للتعديل</h2>
-<div class="search-row"><input id="permitSearchCivilId" placeholder="أدخل الرقم المدني للتعديل" onkeydown="if(event.key==='Enter')searchPermitForEdit()"><button onclick="searchPermitForEdit()">بحث</button></div>
-<div class="hint">ابحث بالرقم المدني للوصول إلى تصريح معين وتعديل جميع بياناته.</div>
-<div id="permitSearchResult"></div>
-</section>
-
-<section class="card">
-  <h2>التصاريح الحالية</h2>
-
-  <div class="actions">
-    <button
-      type="button"
-      class="green"
-      onclick="downloadAllQR()">
-      حفظ الكل
-    </button>
-  </div>
-
-  <div id="permitsList"></div>
-</section>
-
 </main>
 </section>
 
 <section id="adminPage" class="hidden">
 <header>
-<div class="brand"><img src="logo.png"><div><h2>الصفحة الإدارية</h2><small>إحصائيات الدخول ومتابعة مستخدمي النظام</small></div></div>
-<div class="header-left">
-  <span>مسؤول الإدارة</span>
-
-  <!-- زر إضافة تصريح جديد في الشريط الأزرق -->
-  <button
-    class="green"
-    type="button"
-    onclick="showAdminAddPermitPage()">
-    إضافة تصريح جديد
-  </button>
-
-  <button class="logout" onclick="adminLogout()">تسجيل الخروج</button>
-</div>
-
+  <div class="brand"><img src="logo.png" alt=""><h2>الإدارة</h2></div>
+  <div class="header-left"><span>مسؤول الإدارة</span><button class="logout" onclick="adminLogout()">خروج</button></div>
 </header>
 
 <main>
-<section class="stats">
-
-  <div class="stat clickable-stat" onclick="showAdminStatDetails('entries')">
-    <span>إجمالي عمليات الدخول</span>
-    <strong id="adminTotalEntries">0</strong>
-    <small>اضغط لعرض التفاصيل</small>
+  <div class="tabs" role="tablist" data-tabs="admin">
+    <button type="button" role="tab" data-tab="home" aria-selected="true" onclick="showTab('admin','home')">الملخص</button>
+    <button type="button" role="tab" data-tab="permits" aria-selected="false" onclick="showTab('admin','permits')">التصاريح</button>
+    <button type="button" role="tab" data-tab="logs" aria-selected="false" onclick="showTab('admin','logs')">السجلات</button>
+    <button type="button" role="tab" data-tab="audit" aria-selected="false" onclick="showTab('admin','audit')">التعديلات</button>
   </div>
 
-  <div class="stat clickable-stat" onclick="showAdminStatDetails('exits')">
-    <span>إجمالي عمليات الخروج</span>
-    <strong id="adminTotalExits">0</strong>
-    <small>اضغط لعرض التفاصيل</small>
+  <div data-panel="admin-home">
+    <section class="stats">
+      <button type="button" class="stat" onclick="showAdminStatDetails('today')"><span>دخول اليوم</span><strong id="adminTodayEntries">0</strong></button>
+      <button type="button" class="stat" onclick="showAdminStatDetails('entries')"><span>كل عمليات الدخول</span><strong id="adminTotalEntries">0</strong></button>
+      <button type="button" class="stat" onclick="showAdminStatDetails('exits')"><span>كل عمليات الخروج</span><strong id="adminTotalExits">0</strong></button>
+      <button type="button" class="stat" onclick="showAdminStatDetails('rejected')"><span>المحاولات المرفوضة</span><strong id="adminTotalRejected">0</strong></button>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>داخل المبنى الآن</h2></div>
+      <div id="insidePeopleTable"></div>
+    </section>
   </div>
 
-  <div class="stat clickable-stat" onclick="showAdminStatDetails('rejected')">
-    <span>المحاولات المرفوضة</span>
-    <strong id="adminTotalRejected">0</strong>
-    <small>اضغط لعرض التفاصيل</small>
-  </div>
-
-  <div class="stat clickable-stat" onclick="showAdminStatDetails('today')">
-    <span>عمليات دخول اليوم</span>
-    <strong id="adminTodayEntries">0</strong>
-    <small>اضغط لعرض التفاصيل</small>
-  </div>
-
-</section>
-
-
-<section class="card">
-  <h2>الموجودون داخل المبنى</h2>
-
-  <button class="green" onclick="showInsidePeople()">
-    عرض الموجودين داخل المبنى
-  </button>
-
-  <div id="insidePeopleTable" style="margin-top:18px"></div>
-</section>
-
-
-<section class="card">
-<h2>تفاصيل عمليات اليوم</h2>
-<div class="admin-actions">
-
-  <input
-    id="adminLogSearch"
-    placeholder="ابحث بالرقم المدني أو الاسم أو المستخدم"
-    onkeydown="if(event.key === 'Enter') searchAdminLogs()"
-  >
-
-  <button
-    type="button"
-    class="search-admin-btn"
-    onclick="searchAdminLogs()">
-    بحث
-  </button>
-
-  <button
-    type="button"
-    class="export-admin-btn"
-    onclick="exportSecurityLogs()">
-    تصدير Excel
-  </button>
-
-  <button
-    type="button"
-    class="clear-admin-btn"
-    onclick="clearAllReports()">
-    مسح كل التقارير
-  </button>
-
-</div>
-
-
-<div id="adminLogsTable"></div>
-</section>
-
-<section class="card">
-  <h2>سجل تعديلات النظام</h2>
-
-  
-  <div id="auditLogsTable"></div>
-</section>
-
-
-
-<section id="adminAddPermitPage" class="hidden">
-  <section class="card" style="margin-top:0">
-    <h2>إضافة/إدارة التصاريح (الإدارية)</h2>
-
-    <form id="adminPermitForm">
-      <div id="adminPermitFields" class="form-grid"></div>
-
-      <div class="actions">
-        <button type="submit" class="green">حفظ التصريح</button>
-        <button type="button" class="gray" onclick="backToAdminHome()">رجوع</button>
+  <div data-panel="admin-permits" class="hidden">
+    <section class="card">
+      <div class="card-head">
+        <h2>البحث عن تصريح</h2>
+        <button type="button" class="green" onclick="openAdminAddPermit()">إضافة تصريح</button>
       </div>
-    </form>
+      <div class="permit-search">
+        <input id="adminSearch" aria-label="الرقم المدني أو الاسم" placeholder="الرقم المدني أو الاسم" autocomplete="off" oninput="searchPermits('admin')">
+        <button type="button" class="plain" onclick="clearPermitSearch('admin')">مسح</button>
+      </div>
+      <div id="adminPermitsList"></div>
+    </section>
+  </div>
 
-    <!-- مربع التعديل (فوق التصاريح مباشرة) -->
-<div id="adminEditBox" class="edit-box hidden" style="margin-top:0;"></div>
+  <div data-panel="admin-logs" class="hidden">
+    <section class="card">
+      <div class="card-head">
+        <h2>عمليات اليوم</h2>
+        <button type="button" class="plain small" onclick="exportSecurityLogs()">Excel كل السجلات</button>
+      </div>
+      <div class="permit-search">
+        <input id="adminLogSearch" aria-label="بحث في السجلات" placeholder="الاسم أو الرقم المدني أو المستخدم" autocomplete="off" oninput="renderAdminLogs()">
+        <button type="button" class="plain" onclick="$('adminLogSearch').value='';renderAdminLogs()">مسح</button>
+      </div>
+      <div id="adminLogsTable"></div>
 
-<!-- التصاريح الحالية -->
-<div class="document" style="margin-top:18px;border:none;padding:0;background:transparent;box-shadow:none;">
-  <h3 style="margin:0 0 12px;color:var(--blue);font-size:18px">التصاريح الحالية</h3>
-  <div class="hint" style="margin-top:0;">عرض QR + تعديل نفس منطق صفحة التصاريح.</div>
-  <div id="adminPermitsList" class="table-wrapper" style="margin-top:14px;"></div>
-</div>
+      <details class="risky">
+        <summary>حذف السجلات</summary>
+        <div>
+          <span class="hint">يحذف كل سجلات الدخول والخروج نهائيًا ولا يمكن استرجاعها.</span>
+          <button type="button" class="red" onclick="clearAllReports()">حذف كل السجلات</button>
+        </div>
+      </details>
+    </section>
+  </div>
 
-  </section>
-</section>
-
-
+  <div data-panel="admin-audit" class="hidden">
+    <section class="card">
+      <div class="card-head"><h2>سجل تعديلات النظام</h2></div>
+      <div id="auditLogsTable"></div>
+    </section>
+  </div>
 </main>
-  
 </section>
 
 <div id="detailsModal" class="details-modal hidden">
-  <div class="details-box">
-
+  <div class="details-box" role="dialog" aria-modal="true" aria-labelledby="detailsTitle">
     <div class="details-header">
       <h2 id="detailsTitle">تفاصيل العمليات</h2>
-
-      <button
-        class="close-details"
-        onclick="closeAdminDetails()"
-      >
-        إغلاق
-      </button>
+      <button type="button" class="plain" onclick="closeAdminDetails()">إغلاق</button>
     </div>
-
     <div id="detailsContent"></div>
-
   </div>
 </div>
 
-<div id="toast"></div>
+<div id="permitModal" class="details-modal hidden">
+  <div class="details-box narrow" role="dialog" aria-modal="true" aria-labelledby="permitModalTitle">
+    <div class="details-header">
+      <h2 id="permitModalTitle"></h2>
+      <button type="button" class="plain" onclick="closePermitModal()">إغلاق</button>
+    </div>
+    <form id="permitModalForm">
+      <div id="permitModalFields" class="form-grid"></div>
+      <button class="green">حفظ</button>
+    </form>
+  </div>
+</div>
 
+<div id="toast" role="status"></div>
 
 <script>
 const SUPABASE_URL = "https://wejauffxldarkndhfddz.supabase.co";
@@ -1467,44 +649,6 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_KEY
 );
 // ===== Realtime: استماع لتغيرات gate_logs =====
-let realtimeStarted = false;
-
-function startRealtime() {
-  if (realtimeStarted) return;
-  realtimeStarted = true;
-
-  const realtimeChannel = supabaseClient.channel("sync_gate_log_columns_trigger");
-
-  realtimeChannel
-    .on(
-      "postgres_changes",
-      {
-        event: "*",
-        schema: "public",
-        table: "gate_logs",
-      },
-      async () => {
-        console.log("Realtime: gate_logs changed");
-
-        await loadLogsFromSupabase();
-
-        if (!$("securityPage").classList.contains("hidden")) {
-          refreshSecurity();
-        }
-
-        if (!$("adminPage").classList.contains("hidden")) {
-          refreshAdminBoxes();
-
-          // فقط إذا أنت في صفحة الإدارة الرئيسية
-          if ($("adminAddPermitPage").classList.contains("hidden")) {
-            await renderAdminPage();
-            await renderAuditLogs(); // إذا تبغى تتحدث أيضًا هنا
-          }
-        }
-      }
-    )
-    .subscribe();
-}
 
 
 const BASE_FIELDS=[
@@ -1808,7 +952,6 @@ async function loadLogsFromSupabase() {
 }
 
 
-
 async function loadAllData(){
   await Promise.all([
     loadPeopleFromSupabase(),
@@ -1955,6 +1098,56 @@ await addAudit(
 }
 
 function esc(v){return String(v??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]))}
+// جدول يتحول إلى بطاقات في التلفون: headers أسماء الخانات، وrows خلايا HTML جاهزة
+function dataTable(headers, rows){
+  return `
+    <div class="table-wrapper">
+      <table>
+        <thead><tr>${headers.map(h => `<th>${h}</th>`).join("")}</tr></thead>
+        <tbody>${rows.map(cells => `<tr>${
+          cells.map((c, i) => `<td data-label="${headers[i]}">${c}</td>`).join("")
+        }</tr>`).join("")}</tbody>
+      </table>
+    </div>`;
+}
+
+const empty = text => `<div class="empty">${text}</div>`;
+const num = v => `<span class="num">${esc(v || "-")}</span>`;
+
+function logStatus(l){
+  return ["rejected", "مرفوض", "رفض"].includes(String(l.status || "").trim().toLowerCase())
+    ? `<span class="status rejected">مرفوض</span>`
+    : `<span class="status active">مقبول</span>`;
+}
+
+const LOG_HEADERS = ["الاسم", "الرقم المدني", "الحالة", "الدخول", "الخروج", "السبب"];
+
+function logCells(l){
+  const by = (time, user) => `<span>${esc(time)}${user ? ` <span class="hint">(${esc(user)})</span>` : ""}</span>`;
+  const isEntry = l.type === "دخول";
+
+  return [
+    esc(l.name || "-"),
+    num(l.civilId),
+    logStatus(l),
+    by(l.timeText || "-", l.securityUser),
+    l.exitTime ? by(l.exitTimeText, l.exitSecurityUser) : isEntry ? "لم يسجل خروج" : "",
+    esc(l.reason || "")
+  ];
+}
+
+function showTab(page, name){
+  document.querySelectorAll(`[data-tabs="${page}"] button`).forEach(b =>
+    b.setAttribute("aria-selected", String(b.dataset.tab === name))
+  );
+  document.querySelectorAll(`[data-panel^="${page}-"]`).forEach(p =>
+    p.classList.toggle("hidden", p.dataset.panel !== `${page}-${name}`)
+  );
+}
+
+const adminTabIs = name =>
+  !document.querySelector(`[data-panel="admin-${name}"]`).classList.contains("hidden");
+
 function formatDate(v){if(!v)return"-";let p=String(v).split("-");return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:v}
 function allFields(){return[...BASE_FIELDS,...customFields]}
 function activeFields(){return allFields().filter(f=>!disabledFields.includes(f.key))}
@@ -1962,29 +1155,18 @@ function toast(m,ok=true){$("toast").textContent=m;$("toast").style.background=o
 function selectLoginType(t){
   loginType = t;
 
-  $("securityTab").classList.toggle(
-    "gray",
-    t !== "security"
-  );
-
-  $("permitsTab").classList.toggle(
-    "gray",
-    t !== "permits"
-  );
-
-  $("adminTab").classList.toggle(
-    "gray",
-    t !== "admin"
-  );
+  for(const type of ["security", "permits", "admin"]){
+    $(type + "Tab").setAttribute("aria-selected", String(t === type));
+  }
 
   $("loginDescription").textContent =
     t === "security"
-      ? "أدخل اسم المستخدم وكلمة المرور لمستخدم الأمن"
+      ? "الدخول لمستخدمي الأمن"
       : t === "permits"
-        ? "أدخل اسم المستخدم وكلمة المرور لمسؤول التصاريح"
-        : "أدخل اسم المستخدم وكلمة المرور لمسؤول الإدارة";
+        ? "الدخول لمسؤولي التصاريح"
+        : "الدخول لمسؤولي الإدارة";
 
-   $("username").value = "";
+  $("username").value = "";
   $("accessCode").value = "";
   $("loginError").textContent = "";
 }
@@ -2125,6 +1307,7 @@ async function logout(){
 
 
 async function permitsLogout(){
+  showTab("permits", "list");
   stopSecurityPolling(); // ✅ مهم جدًا
 
   await supabaseClient.auth.signOut();
@@ -2141,6 +1324,7 @@ async function permitsLogout(){
 
 
 async function adminLogout(){
+  showTab("admin", "home");
   stopSecurityPolling(); // ✅ مهم جدًا
 
   await supabaseClient.auth.signOut();
@@ -2191,18 +1375,12 @@ async function searchPerson(){
     $("personResult").classList.remove("hidden");
 
     $("personResult").innerHTML = `
-      <div>
-        <h2>لا يوجد تصريح</h2>
-        <p>
-          لم يتم العثور على شخص ينتهي رقمه المدني بالأرقام:
-          <b>${esc(input)}</b>
-        </p>
-
-        <button
-          class="red"
-          onclick="unknownReject('${esc(input)}')">
-          تسجيل محاولة مرفوضة
-        </button>
+      <div class="verdict no">
+        <b>لا يوجد تصريح</b>
+        <span>ما في شخص ينتهي رقمه المدني بـ ${num(input)}</span>
+      </div>
+      <div class="body">
+        <button class="red" onclick="unknownReject('${esc(input)}')">تسجيل محاولة مرفوضة</button>
       </div>
     `;
 
@@ -2245,47 +1423,23 @@ function selectMatchedPerson(index){
   });
 }
 
-  function renderPersonMatches(matches){
-
+function renderPersonMatches(matches){
   $("personResult").classList.remove("hidden");
 
   $("personResult").innerHTML = `
-    <div>
-      <h2>تم العثور على أكثر من تطابق</h2>
-
-      <p class="hint">
-        يرجى اختيار الشخص الصحيح قبل تسجيل الدخول أو الخروج.
-      </p>
+    <div class="body">
+      <h2>اختر الشخص الصحيح</h2>
+      <p class="hint">أكثر من شخص لهم نفس آخر 5 أرقام. طابق الاسم مع البطاقة.</p>
 
       <div class="match-list">
         ${matches.map((person, index) => `
           <div class="match-person">
-
-            <div class="match-person-info">
+            <div>
               <b>${esc(person.name || "-")}</b>
-
-              <small>
-                الرقم المدني:
-                ${maskCivilId(person.civilId)}
-              </small>
-
-              <small>
-                الشركة / الجهة:
-                ${esc(person.company || "-")}
-              </small>
-
-              <small>
-                المسمى الوظيفي:
-                ${esc(person.job || "-")}
-              </small>
+              <small>${num(maskCivilId(person.civilId))}</small>
+              <small>${esc([person.company, person.job].filter(Boolean).join("، "))}</small>
             </div>
-
-            <button
-              class="green"
-              onclick="selectMatchedPerson(${index})">
-              اختيار هذا الشخص
-            </button>
-
+            <button onclick="selectMatchedPerson(${index})">اختيار</button>
           </div>
         `).join("")}
       </div>
@@ -2297,93 +1451,62 @@ function selectMatchedPerson(index){
 
   
 function renderPerson(p){
-  let s=status(p);
-
-  let open=openEntryOf(p.civilId);
+  const s = status(p);
+  const open = openEntryOf(p.civilId);
   // دخول من يوم سابق بدون خروج لا يمنع تسجيل دخول جديد
-  let openToday=open&&open.date===localDateKey();
+  const openToday = open && open.date === localDateKey();
 
-  let info=activeFields()
-    .filter(f=>!["cardImage","notes"].includes(f.key))
-    .map(f=>`
-      <div class="info-item">
-        <b>${esc(f.label)}</b>
-        <span>
-          ${esc(
-            ["permitStart","permitEnd"].includes(f.key)
-              ? formatDate(p[f.key])
-              : p[f.key]||"-"
-          )}
-        </span>
+  const verdict = !s.allowed
+    ? ["no", "ممنوع الدخول", s.text + (open ? "، وهو داخل المبنى" : "")]
+    : openToday
+      ? ["in", "داخل المبنى", "دخل الساعة " + open.timeText]
+      : ["ok", "مسموح بالدخول", "التصريح ساري حتى " + formatDate(p.permitEnd)];
+
+  const info = activeFields()
+    .filter(f => !["name", "cardImage", "notes"].includes(f.key) && p[f.key])
+    .map(f => `
+      <div>
+        <dt>${esc(f.label)}</dt>
+        <dd>${
+          ["permitStart", "permitEnd"].includes(f.key)
+            ? num(formatDate(p[f.key]))
+            : ["civilId", "phone"].includes(f.key)
+              ? num(p[f.key])
+              : esc(p[f.key])
+        }</dd>
       </div>
     `)
     .join("");
 
+  const showPhoto = activeFields().some(f => f.key === "cardImage") && !p.cancelled;
+
   $("personResult").classList.remove("hidden");
-
-  $("personResult").innerHTML=`
-    <div>
-      <h2>${esc(p.name)}</h2>
-
-      <span class="status ${s.css}">
-        ${s.text}
-      </span>
-
-      <div class="info-grid" style="margin-top:15px">
-        ${info}
-
-        <div class="info-item">
-          <b>حالة التواجد</b>
-          <span>${open?"موجود داخل المبنى":"خارج المبنى"}</span>
+  $("personResult").innerHTML = `
+    <div class="verdict ${verdict[0]}"><b>${verdict[1]}</b><span>${esc(verdict[2])}</span></div>
+    <div class="body">
+      <div class="person-main ${showPhoto ? "" : "no-photo"}">
+        ${showPhoto ? `
+          <div class="photo">
+            <img id="personCardImage" src="${esc(cardImageCache[p.id] || cardPlaceholder())}" alt="صورة البطاقة المدنية">
+          </div>` : ""}
+        <div>
+          <h2>${esc(p.name)}</h2>
+          <dl class="info-grid">${info}</dl>
+          ${open && !openToday ? `<div class="note">عنده دخول من أمس بدون خروج. سجل خروجه إذا كان للحين داخل.</div>` : ""}
+          ${p.notes ? `<div class="note">${esc(p.notes)}</div>` : ""}
         </div>
       </div>
 
-      ${
-        activeFields().some(f=>f.key==="cardImage")
-        ? `
-          <div class="document">
-            <b>صورة البطاقة المدنية</b>
-            <img
-              id="personCardImage"
-              class="document-image"
-              src="${esc(cardPlaceholder())}"
-              alt="صورة البطاقة المدنية"
-            >
-          </div>
-        `
-        : ""
-      }
-
-      ${
-        p.notes
-        ? `
-          <div class="document">
-            <b>الملاحظات</b>
-            <p>${esc(p.notes)}</p>
-          </div>
-        `
-        : ""
-      }
-
-      <div class="actions">
-        <button class="green" ${!s.allowed||openToday?"disabled":""} onclick="entry()">
-          تسجيل دخول
-        </button>
-
-        <button class="orange" ${open?"":"disabled"} onclick="exit()">
-          تسجيل خروج
-        </button>
-
-        <button class="red" ${openToday ? "disabled" : ""} onclick="reject()">
-  رفض الدخول
-</button>
-
-            </div>
+      <div class="gate-actions">
+        <button class="green" ${!s.allowed || openToday ? "disabled" : ""} onclick="entry()">تسجيل دخول</button>
+        <button ${open ? "" : "disabled"} onclick="exit()">تسجيل خروج</button>
+        <button class="danger" ${openToday ? "disabled" : ""} onclick="reject()">رفض الدخول</button>
+      </div>
     </div>
   `;
 
-  // ✅ تحميل صورة البطاقة لهذا الشخص فقط
-  if(activeFields().some(f=>f.key==="cardImage")){
+  // تحميل صورة البطاقة لهذا الشخص فقط
+  if(showPhoto){
     loadCardImage(p.id).then(img => {
       const el = $("personCardImage");
       if(img && el && currentPerson && currentPerson.id === p.id){
@@ -2593,77 +1716,11 @@ async function unknownReject(c){
 function refreshSecurity(){updateSecurity();renderLogs();if(currentPerson)renderPerson(currentPerson)}
 function updateSecurity(){$("totalPeople").textContent=people.length;$("activePermits").textContent=people.filter(p=>status(p).allowed).length;$("insideCount").textContent=openEntries().length;$("todayLogs").textContent=logs.filter(l=>l.date===localDateKey()).length}
 function renderLogs(){
+  const today = logs.filter(l => l.date === localDateKey());
 
-  let todayLogs = logs.filter(function(log){
-    return log.date === localDateKey();
-  });
-
-  if(!todayLogs.length){
-    $("logsContainer").innerHTML =
-      `<div class="empty">لا توجد عمليات اليوم</div>`;
-
-    return;
-  }
-
-  $("logsContainer").innerHTML = `
-    <div class="table-wrapper">
-      <table>
-
-        <thead>
-          <tr>
-            <th>الاسم</th>
-            <th>الرقم المدني</th>
-            <th>العملية</th>
-            <th>الحالة</th>
-            <th>مستخدم تسجيل الدخول</th>
-            <th>وقت الدخول</th>
-            <th>وقت الخروج</th>
-            <th>مستخدم تسجيل الخروج</th>
-            <th>السبب</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          ${todayLogs.map(function(log){
-
-            return `
-              <tr>
-                <td>${esc(log.name || "-")}</td>
-
-                <td>${esc(log.civilId || "-")}</td>
-
-                <td>${esc(log.type || "-")}</td>
-
-                <td>${esc(log.status || "-")}</td>
-
-                <td>
-                  ${esc(log.securityUser || "-")}
-                </td>
-
-                <td>
-                  ${esc(log.timeText || "-")}
-                </td>
-
-                <td>
-                  ${esc(log.exitTimeText || "لم يسجل خروج")}
-                </td>
-
-                <td>
-                  ${esc(log.exitSecurityUser || "لم يسجل خروج")}
-                </td>
-
-                <td>
-                  ${esc(log.reason || "-")}
-                </td>
-              </tr>
-            `;
-
-          }).join("")}
-        </tbody>
-
-      </table>
-    </div>
-  `;
+  $("logsContainer").innerHTML = today.length
+    ? dataTable(LOG_HEADERS, today.map(logCells))
+    : empty("لا توجد عمليات اليوم");
 }
 function renderPermitFieldsTo(containerId, prefix){
   $(containerId).innerHTML = activeFields()
@@ -2721,7 +1778,7 @@ async function savePermitFromPrefix(prefix, successToastText = "تم حفظ ال
 
   toast(successToastText);
 
-  // لو التصاريح ظاهرة فحدثها
+  // تحديث صفحة التصاريح إذا كانت ظاهرة
   if(!$("permitsPage").classList.contains("hidden")){
     renderPermitsPage();
   }
@@ -2730,7 +1787,7 @@ async function savePermitFromPrefix(prefix, successToastText = "تم حفظ ال
 }
 
 function makeInput(f,prefix,value=""){let id=prefix+f.key;if(f.type==="file")return`<div><label>${esc(f.label)}</label><input id="${id}" type="file" accept="image/*"></div>`;if(f.type==="textarea")return`<div><label>${esc(f.label)}</label><textarea id="${id}">${esc(value)}</textarea></div>`;return`<div><label>${esc(f.label)}</label><input id="${id}" type="${f.type}" value="${esc(value)}" ${f.required?"required":""}></div>`}
-function renderPermitFields(){$("permitFields").innerHTML=activeFields().map(f=>makeInput(f,"new_")).join("")}
+
 // ✅ تصغير الصورة وضغطها قبل الحفظ (من عدة ميجا إلى حوالي 100-200 كيلو)
 function fileData(f){
   return new Promise((res,rej)=>{
@@ -2810,7 +1867,7 @@ function startQRScanner(){
   )
   .then(() => {
     qrScannerRunning = true;
-    $("qrScannerButton").textContent = "إغلاق قارئ QR";
+    $("qrScannerButton").textContent = "إغلاق الكاميرا";
   })
   .catch(error => {
     console.error(error);
@@ -2829,14 +1886,19 @@ function stopQRScanner(){
       qrScanner.clear();
       qrScanner = null;
       qrScannerRunning = false;
-      $("qrScannerButton").textContent = "فتح قارئ QR";
+      $("qrScannerButton").textContent = "مسح QR";
     })
     .catch(error => {
       console.error(error);
     });
 }
 
+let scanBusy = false;
+
 async function handleScannedQR(qrText){
+  if(scanBusy) return;
+  scanBusy = true;
+
   try{
     const civil = normalizeDigits(qrText ?? "").trim();
 
@@ -2880,6 +1942,8 @@ async function handleScannedQR(qrText){
     console.error("handleScannedQR error:", e);
     stopQRScanner();
     toast("رمز QR غير صالح", false);
+  }finally{
+    setTimeout(() => { scanBusy = false; }, 1000);
   }
 }
 
@@ -2887,41 +1951,7 @@ async function handleScannedQR(qrText){
 function addCustomField(){let l=$("newFieldName").value.trim();if(!l)return toast("اكتب اسم الحقل أولًا",false);let k=l.replace(/[^\u0600-\u06FFa-zA-Z0-9]+/g,"_"),n=2,b=k;while(allFields().some(f=>f.key===b))b=k+"_"+n++;customFields.push({key:b,label:l,type:"text",required:false,system:false});$("newFieldName").value="";saveFields();renderPermitsPage();toast("تمت إضافة الحقل")}
 function toggleField(k){disabledFields.includes(k)?disabledFields=disabledFields.filter(x=>x!==k):disabledFields.push(k);saveFields();renderPermitsPage()}
 function deleteCustomField(k){if(!confirm("هل تريد حذف الحقل نهائيًا؟"))return;customFields=customFields.filter(f=>f.key!==k);disabledFields=disabledFields.filter(x=>x!==k);people.forEach(p=>delete p[k]);saveFields();savePeople();renderPermitsPage()}
-async function cancelPermit(){
-  let c = $("cancelCivilId").value.trim();
-  let p = people.find(x => x.civilId === c);
 
-  if(!p){
-    return toast("لم يتم العثور على التصريح", false);
-  }
-
-  if(!confirm("هل تريد إلغاء هذا التصريح؟")){
-    return;
-  }
-
-  // ✅ حذف نهائي من قاعدة البيانات
-  const { error } = await supabaseClient
-    .from("permits")
-    .delete()
-    .eq("id", p.id);
-
-  if(error){
-    console.error(error);
-    return toast("تعذر حذف التصريح", false);
-  }
-
-  // تحديث الواجهة
-  people = people.filter(x => x.id !== p.id);
-
-  await addAudit(
-    "إلغاء تصريح",
-    `تم حذف تصريح الرقم المدني: ${p.civilId} والاسم: ${p.name}`
-  );
-
-  $("cancelCivilId").value = "";
-  renderPermitsPage();
-  toast("تم إلغاء التصريح وحذفه بنجاح");
-}
 
 async function adminCancelPermitByCivilId(civilId){
   civilId = String(civilId ?? "").trim();
@@ -2961,15 +1991,14 @@ async function adminCancelPermitByCivilId(civilId){
     `تم حذف تصريح الرقم المدني: ${p.civilId} والاسم: ${p.name}`
   );
 
-  renderAdminPermitsCurrentList();
-  hideAdminEditBox();
+  renderPermitLists();
 
   toast("تم إلغاء التصريح بنجاح وحذفه");
 }
 
 function renderFields(){ $("allFieldsList").innerHTML=allFields().map(f=>{let d=disabledFields.includes(f.key);return`<div class="field-row"><div><b>${esc(f.label)}</b><small>${f.system?"حقل أساسي":"حقل مخصص"} - ${d?"غير فعال":"فعال"}</small></div><div class="field-actions"><button class="${d?"green":"red"}" onclick="toggleField('${esc(f.key)}')">${d?"إعادة تفعيل":"إلغاء الحقل"}</button>${!f.system?`<button class="gray" onclick="deleteCustomField('${esc(f.key)}')">حذف نهائي</button>`:""}</div></div>`}).join("")}
-function searchPermitForEdit(){let c=$("permitSearchCivilId").value.trim(),p=people.find(x=>x.civilId===c);if(!p)return $("permitSearchResult").innerHTML=`<div class="empty">لم يتم العثور على تصريح بهذا الرقم المدني.</div>`;$("permitSearchResult").innerHTML=`<div class="edit-box"><h3>تعديل تصريح: ${esc(p.name)}</h3><button class="orange" onclick="startEdit('${esc(c)}')">تعديل جميع بيانات التصريح</button><button class="red" onclick="$('cancelCivilId').value='${esc(c)}';cancelPermit()">إلغاء التصريح</button></div>`}
-function startEdit(c){let p=people.find(x=>x.civilId===c);editingCivilId=c;$("permitSearchResult").innerHTML=`<div class="edit-box"><h3>تعديل تصريح: ${esc(p.name)}</h3><form id="editForm"><div id="editFields" class="form-grid">${activeFields().map(f=>makeInput(f,"edit_",p[f.key])).join("")}</div><div class="actions"><button class="green">حفظ التعديلات</button><button type="button" class="gray" onclick="searchPermitForEdit()">إلغاء</button></div></form></div>`;$("editForm").addEventListener("submit",saveEdit)}
+
+
 async function saveEdit(e){e.preventDefault();let p=people.find(x=>x.civilId===editingCivilId),old=p.civilId;let newCardImage=null;for(let f of allFields()){let i=$("edit_"+f.key);if(!i)continue;if(f.type==="file"){if(i.files[0]){newCardImage=await fileData(i.files[0]);}}else p[f.key]=i.value.trim()}if(!p.civilId||!p.name)return toast("الرقم المدني والاسم مطلوبان",false);if(people.some(x=>x!==p&&x.civilId===p.civilId))return toast("الرقم المدني مستخدم في تصريح آخر",false);logs.forEach(l=>{if(l.civilId===old)l.civilId=p.civilId});const updateRow = {
     civil_id: p.civilId,
     full_name: p.name,
@@ -3009,99 +2038,106 @@ await addAudit(
   `تم تعديل تصريح الرقم المدني من ${old} إلى ${p.civilId} والاسم: ${p.name}`
 );
 
-editingCivilId=null;// تحديث شاشة التصاريح (صفحة التصاريح)
-// وكمان تحديث قائمة الإدارة إذا كنا داخل صفحة الإدارة
-if(!$("permitsPage").classList.contains("hidden")){
-  renderPermitsPage();
-}
 
-if(!$("adminAddPermitPage").classList.contains("hidden")){
-  renderAdminPermitsCurrentList();
-}
-
-hideAdminEditBox();
+renderPermitLists();
+closePermitModal();
 toast("تم تعديل التصريح بنجاح");
 }
-function renderPermitsList(){
+const PERMITS_PAGE_SIZE = 30;
+const permitViews = {
+  permits: { search: "permitsSearch", list: "permitsList", shown: PERMITS_PAGE_SIZE },
+  admin:   { search: "adminSearch", list: "adminPermitsList", shown: PERMITS_PAGE_SIZE }
+};
 
-  $("permitsList").innerHTML = !people.length
-    ? `<div class="empty">لا توجد تصاريح حاليًا</div>`
-    : `
-      <div class="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>الاسم</th>
-              <th>الرقم المدني</th>
-              <th>الشركة</th>
-              <th>البداية</th>
-              <th>النهاية</th>
-              <th>الحالة</th>
-              <th>QR Code</th>
-            </tr>
-          </thead>
+const normalizeName = v => String(v || "")
+  .toLowerCase()
+  .replace(/[أإآ]/g, "ا")
+  .replace(/ى/g, "ي")
+  .replace(/ة/g, "ه")
+  .replace(/\s+/g, " ")
+  .trim();
 
-          <tbody>
-            ${people.map(p => {
-              const s = status(p);
+// بحث بالرقم المدني (كامل أو جزء منه) أو بالاسم
+function findPermits(text){
+  const digits = normalizeDigits(text);
+  const name = normalizeName(text);
 
-              return `
-                <tr>
-                  <td>${esc(p.name)}</td>
+  if(!name) return people;
+  if(digits) return people.filter(p => normalizeDigits(p.civilId).includes(digits));
 
-                  <td>${esc(p.civilId || "-")}</td>
+  return people.filter(p => {
+    const full = normalizeName(p.name);
+    return name.split(" ").every(word => full.includes(word));
+  });
+}
 
-                  <td>${esc(p.company || "-")}</td>
+function permitRow(p){
+  const s = status(p);
+  const id = esc(p.id), civil = esc(p.civilId);
 
-                  <td>${formatDate(p.permitStart)}</td>
-
-                  <td>${formatDate(p.permitEnd)}</td>
-
-                  <td>
-                    <span class="status ${s.css}">
-                      ${s.text}
-                    </span>
-                  </td>
-
-                  <td>
-  ${
-    s.allowed
-      ? `
-        <button
-          class="green"
-          onclick="printPersonQR('${p.id}')">
-          عرض / طباعة QR
-        </button>
-
-        <button
-          class="orange"
-          onclick="sharePersonQRWithWhatsApp('${p.id}')">
-          إرسال QR واتساب (صورة)
-        </button>
-
-        <button
-          class="orange"
-          onclick="downloadPersonQR('${p.id}')">
-          حفظ QR
-        </button>
-      `
-      : `
-        <button
-          class="gray"
-          disabled>
-          غير فعال
-        </button>
-      `
-  }
-</td>
-
-                </tr>
-              `;
-            }).join("")}
-          </tbody>
-        </table>
+  return `
+    <div class="permit">
+      <div>
+        <div class="permit-name">${esc(p.name || "-")} <span class="status ${s.css}">${s.text}</span></div>
+        <div class="permit-meta">
+          ${num(p.civilId)}
+          ${p.company ? `<span>${esc(p.company)}</span>` : ""}
+          <span>من ${num(formatDate(p.permitStart))} إلى ${num(formatDate(p.permitEnd))}</span>
+        </div>
       </div>
-    `;
+      <div class="actions small">
+        <button onclick="openPermitEdit('${civil}')">تعديل</button>
+        ${s.allowed ? `
+          <button class="plain" onclick="printPersonQR('${id}')">طباعة QR</button>
+          <button class="plain" onclick="downloadPersonQR('${id}')">حفظ QR</button>
+          <button class="plain" onclick="sharePersonQRWithWhatsApp('${id}')">واتساب</button>
+        ` : ""}
+        <button class="danger" onclick="adminCancelPermitByCivilId('${civil}')">إلغاء التصريح</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderPermitsList(page = "permits"){
+  const view = permitViews[page];
+  const text = $(view.search).value.trim();
+  const found = findPermits(text);
+
+  if(!found.length){
+    $(view.list).innerHTML = empty(text
+      ? "ما في تصريح بهذا الاسم أو الرقم المدني"
+      : "لا توجد تصاريح حاليًا");
+    return;
+  }
+
+  $(view.list).innerHTML = `
+    <p class="hint permit-count">${text ? "نتائج البحث" : "كل التصاريح"}: ${found.length}</p>
+    ${found.slice(0, view.shown).map(permitRow).join("")}
+    ${found.length > view.shown
+      ? `<button type="button" class="plain more" onclick="showMorePermits('${page}')">عرض المزيد (${found.length - view.shown})</button>`
+      : ""}
+  `;
+}
+
+function renderPermitLists(){
+  renderPermitsList("permits");
+  renderPermitsList("admin");
+}
+
+function searchPermits(page){
+  permitViews[page].shown = PERMITS_PAGE_SIZE;
+  renderPermitsList(page);
+}
+
+function clearPermitSearch(page){
+  $(permitViews[page].search).value = "";
+  searchPermits(page);
+  $(permitViews[page].search).focus();
+}
+
+function showMorePermits(page){
+  permitViews[page].shown += PERMITS_PAGE_SIZE;
+  renderPermitsList(page);
 }
 
 async function printPersonQR(personId){
@@ -3361,171 +2397,52 @@ function saveQRImage(canvas, personName){
 function renderPermitsPage(){
   renderPermitFieldsTo("permitFields", "new_");
   renderFields();
-  renderPermitsList();
+  renderPermitLists();
   refreshPermitsStats();
 }
 
- function showAdminAddPermitPage(){
-  document.querySelectorAll("#adminPage > main > section").forEach(sec => {
-    if(sec.id !== "adminAddPermitPage") sec.classList.add("hidden");
-  });
+let permitModalMode = "edit";
 
-  $("adminAddPermitPage").classList.remove("hidden");
-
-  renderAdminPermitPageForm();
-  hideAdminEditBox();
-
-  renderAdminPermitsCurrentList();
-
-  // ✅ تحديث جدول الموجودين داخل المبنى (حتى لو القسم الآخر مخفي)
-  showInsidePeople();
-  refreshAdminBoxes();
+function openPermitModal(mode, title, fieldsHtml){
+  permitModalMode = mode;
+  $("permitModalTitle").textContent = title;
+  $("permitModalFields").innerHTML = fieldsHtml;
+  $("permitModal").classList.remove("hidden");
 }
 
-
-function showAdminEditBox(html){
-  $("adminEditBox").innerHTML = html;
-  $("adminEditBox").classList.remove("hidden");
+function closePermitModal(){
+  $("permitModal").classList.add("hidden");
+  $("permitModalFields").innerHTML = "";
+  editingCivilId = null;
 }
 
-function hideAdminEditBox(){
-  $("adminEditBox").innerHTML = "";
-  $("adminEditBox").classList.add("hidden");
+function openAdminAddPermit(){
+  openPermitModal("add", "إضافة تصريح جديد",
+    activeFields().map(f => makeInput(f, "admin_new_")).join(""));
 }
 
-function startAdminEdit(civilId){
-  civilId = String(civilId ?? "").trim();
-
-  const p = people.find(x => String(x.civilId) === civilId);
+function openPermitEdit(civilId){
+  const p = people.find(x => String(x.civilId) === String(civilId));
   if(!p){
-    toast("لم يتم العثور على تصريح للتعديل: " + civilId, false);
-    return;
+    return toast("لم يتم العثور على التصريح", false);
   }
 
-  editingCivilId = civilId;
+  editingCivilId = p.civilId;
+  openPermitModal("edit", "تعديل تصريح: " + p.name,
+    activeFields().map(f => makeInput(f, "edit_", p[f.key])).join(""));
+}
 
-  showAdminEditBox(`
-    <h3>تعديل تصريح: ${esc(p.name)}</h3>
-    <form id="adminEditForm">
-      <div id="adminEditFields" class="form-grid">
-        ${activeFields().map(f => makeInput(f, "edit_", p[f.key])).join("")}
-      </div>
+$("permitModalForm").addEventListener("submit", async e => {
+  e.preventDefault();
 
-      <div class="actions">
-        <button type="submit" class="green">حفظ التعديلات</button>
-        <button type="button" class="gray" onclick="hideAdminEditBox()">إلغاء</button>
-      </div>
-    </form>
-  `);
-
-  const editForm = $("adminEditForm");
-  if(editForm){
-    editForm.onsubmit = null;
-
-    // استخدم نفس saveEdit الموجود عندك في صفحة التصاريح
-    editForm.addEventListener("submit", async (e) => {
-      // نخلي IDs تبقى زي saveEdit المتوقع (admin code يستخدم edit_*)
-      // saveEdit تشتغل لأنها تعتمد على editForm submit
-      await saveEdit(e);
-    });
+  if(permitModalMode === "edit"){
+    await saveEdit(e);
+  }else if(await savePermitFromPrefix("admin_new_")){
+    closePermitModal();
+    renderPermitLists();
   }
-}
+});
 
-function renderAdminPermitsCurrentList(){
-  $("adminPermitsList").innerHTML = !people || !people.length
-    ? `<div class="empty">لا توجد تصاريح حاليًا</div>`
-    : `
-      <div class="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>الاسم</th>
-              <th>الرقم المدني</th>
-              <th>الشركة</th>
-              <th>البداية</th>
-              <th>النهاية</th>
-              <th>الحالة</th>
-              <th>QR</th>
-              <th>التعديل</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            ${people.map(p => {
-              const s = status(p);
-
-              return `
-                <tr>
-                  <td>${esc(p.name || "-")}</td>
-                  <td>${esc(p.civilId || "-")}</td>
-                  <td>${esc(p.company || "-")}</td>
-                  <td>${formatDate(p.permitStart)}</td>
-                  <td>${formatDate(p.permitEnd)}</td>
-                  <td><span class="status ${s.css}">${s.text}</span></td>
-
-                  <td>
-  ${
-    s.allowed
-      ? `
-        <button class="green" onclick="printPersonQR('${p.id}')">عرض/طباعة QR</button>
-        <button class="orange" onclick="sharePersonQRWithWhatsApp('${p.id}')">إرسال QR WhatsApp</button>
-        <button class="orange" onclick="downloadPersonQR('${p.id}')">حفظ QR</button>
-      `
-      : `<button class="gray" disabled>غير فعال</button>`
-  }
-</td>
-
-
-                 <td>
-  <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;">
-    <button class="red" onclick="adminCancelPermitByCivilId('${esc(p.civilId)}')">
-      إلغاء التصريح
-    </button>
-
-    <button class="orange" onclick="startAdminEdit('${String(p.civilId)}')">تعديل</button>
-  </div>
-</td>
-
-
-                </tr>
-              `;
-            }).join("")}
-          </tbody>
-        </table>
-      </div>
-    `;
-}
-
-function backToAdminHome(){
-  document.querySelectorAll("#adminPage > main > section").forEach(sec => {
-    if(sec.id !== "adminAddPermitPage") sec.classList.remove("hidden");
-  });
-
-  $("adminAddPermitPage").classList.add("hidden");
-
-  // تحديث شاشة الإدارة الأساسية
-  renderAdminPage(); // ✅ هذا فيه showInsidePeople()
-  // (إن تحب نضمن زيادة، ممكن تضيف showInsidePeople(); تحتها)
-}
-
-
-function renderAdminPermitPageForm(){
-  renderPermitFieldsTo("adminPermitFields", "admin_new_");
-
-  const form = $("adminPermitForm");
-
-  // مهم: نظهر فقط listener واحد
-  form.onsubmit = null;
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-
-    const ok = await savePermitFromPrefix("admin_new_", "تم حفظ التصريح بنجاح");
-    if(ok){
-      e.target.reset();
-      backToAdminHome(); // رجوع مباشر بعد الحفظ
-    }
-  }, { once: false });
-}
 
 // ====== تحديث صناديق "الإدارة" ======
 function refreshAdminBoxes(){
@@ -3552,6 +2469,7 @@ async function renderAdminPage(){
   // تحديث المحتوى
   renderAdminLogs();     // يعتمد على logs المحليّة فقط
   showInsidePeople();    // يعتمد على logs المحليّة فقط
+  renderPermitsList("admin");
 
   // تحديث Audit (Supabase)
   await renderAuditLogs();
@@ -3624,58 +2542,15 @@ window.__lastAdminDetailsType = type;
   $("detailsTitle").textContent =
     title + " (" + filteredLogs.length + ")";
 
-  if(!filteredLogs.length){
-
-    $("detailsContent").innerHTML =
-      `<div class="empty">لا توجد تفاصيل لعرضها</div>`;
-
-    $("detailsModal").classList.remove("hidden");
-    return;
-  }
-
-  $("detailsContent").innerHTML = `
-    <div class="table-wrapper">
-      <table>
-
-        <thead>
-          <tr>
-            <th>التاريخ</th>
-            <th>الاسم</th>
-            <th>الرقم المدني</th>
-            <th>العملية</th>
-            <th>الحالة</th>
-            <th>وقت الدخول</th>
-            <th>مستخدم الدخول</th>
-            <th>وقت الخروج</th>
-            <th>مستخدم الخروج</th>
-            <th>السبب</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          ${filteredLogs.map(function(log){
-
-            return `
-              <tr>
-                <td>${esc(formatDate(log.date))}</td>
-                <td>${esc(log.name || "-")}</td>
-                <td>${esc(log.civilId || "-")}</td>
-                <td>${esc(log.type || "-")}</td>
-                <td>${esc(log.status || "-")}</td>
-                <td>${esc(log.timeText || "-")}</td>
-                <td>${esc(log.securityUser || "-")}</td>
-                <td>${esc(log.exitTimeText || "لم يسجل خروج")}</td>
-                <td>${esc(log.exitSecurityUser || "-")}</td>
-                <td>${esc(log.reason || "-")}</td>
-              </tr>
-            `;
-
-          }).join("")}
-        </tbody>
-
-      </table>
-    </div>
-  `;
+  $("detailsContent").innerHTML = filteredLogs.length
+    ? dataTable(
+        ["الاسم", "التاريخ", ...LOG_HEADERS.slice(1)],
+        filteredLogs.map(l => {
+          const [name, ...rest] = logCells(l);
+          return [name, num(formatDate(l.date)), ...rest];
+        })
+      )
+    : empty("لا توجد تفاصيل لعرضها");
 
   $("detailsModal").classList.remove("hidden");
 }
@@ -3694,44 +2569,20 @@ $("detailsModal").addEventListener("click", function(event){
 });
 
 
-
-
 function showInsidePeople(){
-  const inside=openEntries();
+  const inside = openEntries();
 
-  if(!inside.length){
-    $("insidePeopleTable").innerHTML=
-      `<div class="empty">لا يوجد أشخاص داخل المبنى حاليًا</div>`;
-    return;
-  }
-
-  $("insidePeopleTable").innerHTML=`
-    <div class="table-wrapper">
-      <table>
-        <tr>
-          <th>الاسم</th>
-          <th>الرقم المدني</th>
-          <th>وقت الدخول</th>
-          <th>مستخدم الدخول</th>
-          <th>الحالة</th>
-        </tr>
-
-        ${inside.map(l=>`
-          <tr>
-            <td>${esc(l.name||"-")}</td>
-            <td>${esc(l.civilId||"-")}</td>
-            <td>${esc(l.timeText||"-")}</td>
-            <td>${esc(l.securityUser||"-")}</td>
-            <td>
-              <span class="status active">
-                موجود داخل المبنى
-              </span>
-            </td>
-          </tr>
-        `).join("")}
-      </table>
-    </div>
-  `;
+  $("insidePeopleTable").innerHTML = inside.length
+    ? dataTable(
+        ["الاسم", "الرقم المدني", "وقت الدخول", "مستخدم الدخول"],
+        inside.map(l => [
+          esc(l.name || "-"),
+          num(l.civilId),
+          esc((l.date === localDateKey() ? "" : "أمس ") + (l.timeText || "-")),
+          esc(l.securityUser || "-")
+        ])
+      )
+    : empty("لا يوجد أشخاص داخل المبنى حاليًا");
 }
 
   async function loadAuditLogs(){
@@ -3749,134 +2600,44 @@ function showInsidePeople(){
 }
 
 
-
-
 async function renderAuditLogs(){
   const data = await loadAuditLogs();
 
-  if(!data.length){
-    $("auditLogsTable").innerHTML =
-      `<div class="empty">لا توجد تعديلات مسجلة</div>`;
-    return;
-  }
-
-  $("auditLogsTable").innerHTML = `
-    <div class="table-wrapper">
-      <table>
-        <tr>
-          <th>التاريخ</th>
-          <th>المستخدم</th>
-          <th>العملية</th>
-          <th>التفاصيل</th>
-        </tr>
-
-        ${data.map(a => `
-          <tr>
-            <td>${esc(new Date(a.created_at).toLocaleString("ar-KW"))}</td>
-            <td>${esc(a.username || "غير محدد")}</td>
-            <td>${esc(a.action)}</td>
-            <td>${esc(a.details || "-")}</td>
-          </tr>
-        `).join("")}
-      </table>
-    </div>
-  `;
+  $("auditLogsTable").innerHTML = data.length
+    ? dataTable(
+        ["العملية", "التاريخ", "المستخدم", "التفاصيل"],
+        data.map(a => [
+          esc(a.action),
+          esc(new Date(a.created_at).toLocaleString("ar-KW")),
+          esc(a.username || "غير محدد"),
+          esc(a.details || "-")
+        ])
+      )
+    : empty("لا توجد تعديلات مسجلة");
 }
 
-  function searchAdminLogs(){
-  renderAdminLogs();
-
-  const value = $("adminLogSearch").value.trim();
-
-  if(value){
-    $("adminLogsTable").scrollIntoView({
-      behavior:"smooth",
-      block:"start"
-    });
-  }
-}
 
   
 function renderAdminLogs(){
-  let q = $("adminLogSearch").value
-  .toLowerCase()
-  .trim();
+  const q = normalizeName($("adminLogSearch").value);
 
+  const found = logs.filter(l =>
+    l.date === localDateKey() &&
+    normalizeName([
+      l.name, l.civilId, l.securityUser, l.exitSecurityUser, l.type, l.status, l.reason
+    ].join(" ")).includes(q)
+  );
 
-  let a = logs.filter(l => {
-  if(l.date !== localDateKey()) return false;
-
-  let text = [
-    l.name,
-    l.civilId,
-    l.securityUser,
-    l.exitSecurityUser,
-    l.type,
-    l.status,
-    l.reason
-  ].join(" ").toLowerCase();
-
-  return !q || text.includes(q);
-});
-
-
-  if(!a.length){
-    $("adminLogsTable").innerHTML =
-      `<div class="empty">لا توجد سجلات</div>`;
-    return;
-  }
-
-  $("adminLogsTable").innerHTML = `
-    <div class="table-wrapper">
-      <table>
-        <tr>
-          <th>التاريخ</th>
-          <th>الاسم</th>
-          <th>الرقم المدني</th>
-          <th>العملية</th>
-          <th>الحالة</th>
-          <th>وقت العملية</th>
-          <th>مستخدم الدخول</th>
-          <th>وقت الخروج</th>
-          <th>مستخدم الخروج</th>
-          <th>السبب</th>
-          <th>الإجراء</th>
-        </tr>
-
-        ${a.map(l => `
-          <tr>
-            <td>${formatDate(l.date)}</td>
-            <td>${esc(l.name)}</td>
-            <td>${esc(l.civilId)}</td>
-            <td>${esc(l.type)}</td>
-            <td>${esc(l.status)}</td>
-            <td>
-  ${esc(l.timeText || "-")}
-</td>
-
-            <td>
-  ${esc(l.securityUser || "-")}
-</td>
-
-            <td>${esc(l.exitTimeText || "لم يسجل خروج")}</td>
-            <td>${esc(l.exitSecurityUser || "-")}</td>
-            <td>${esc(l.reason || "-")}</td>
-            <td>
-              <button
-                class="red"
-                style="min-height:36px;padding:7px 11px;font-size:12px"
-                onclick="deleteIndividualLog('${l.id}')"
-              >
-                حذف
-              </button>
-            </td>
-          </tr>
-        `).join("")}
-      </table>
-    </div>
-  `;
+  $("adminLogsTable").innerHTML = found.length
+    ? dataTable(
+        [...LOG_HEADERS, ""],
+        found.map(l => [
+          ...logCells(l),
+          `<button class="danger small" onclick="deleteIndividualLog('${esc(l.id)}')">حذف</button>`
+        ])
+      )
+    : empty(q ? "لا توجد نتائج" : "لا توجد عمليات اليوم");
 }
-
 
 
 function cardPlaceholder(){
@@ -4001,14 +2762,13 @@ function startSecurityPolling() {
         renderAdminLogs();
         showInsidePeople();
 
-        // صفحة إضافة تصريح داخل الإدارة
-        if (!$("adminAddPermitPage").classList.contains("hidden")) {
+        // تبويب التصاريح داخل الإدارة
+        if (adminTabIs("permits")) {
           const now = Date.now();
           if (now - lastPermitsReloadAt > PERMITS_RELOAD_EVERY_MS) {
             lastPermitsReloadAt = now;
             await loadPeopleFromSupabase();
-            renderPermitsPage();
-            renderAdminPermitsCurrentList();
+            renderPermitsList("admin");
           }
         }
 
@@ -4045,7 +2805,6 @@ function stopSecurityPolling() {
 }
 function ensureRunning(){
   startSecurityPolling();
-  // startRealtime(); // مؤقتًا عشان نختبر polling فقط
 }
 
 document.addEventListener("visibilitychange", () => {
@@ -4061,7 +2820,6 @@ document.addEventListener("visibilitychange", () => {
     }
   }
 });
-
 
 
 async function initialize() {
@@ -4084,7 +2842,6 @@ async function initialize() {
     refreshSecurity();
 ensureRunning();
 return;
-
 
 
   }
